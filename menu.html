@@ -16,6 +16,12 @@
     }
   </script>
 
+  <!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Multi-Skin Dashboard Card</title>
   <style>
     :root {
       /* Default: Skin 1 - Dark Terminal */
@@ -139,6 +145,153 @@
       color: var(--switcher-active-text);
     }
 
+    /* Komponen Card Utama */
+    .card {
+      width: 100%;
+      max-width: 380px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      box-shadow: var(--card-shadow);
+      border-radius: 20px;
+      padding: 32px 28px;
+      text-align: center;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      transition: all 0.35s ease;
+    }
+
+    .badge {
+      display: inline-block;
+      background: var(--badge-bg);
+      color: var(--badge-text);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      color: var(--text-title);
+      font-size: 22px;
+      font-weight: 700;
+      margin: 0 0 6px;
+    }
+
+    .card-sub {
+      color: var(--text-sub);
+      font-size: 14px;
+      margin: 0 0 24px;
+    }
+
+    .menu-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .menu-btn {
+      display: block;
+      width: 100%;
+      padding: 13px 16px;
+      background: var(--btn-bg);
+      border: 1px solid var(--btn-border);
+      color: var(--btn-text);
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .menu-btn:hover {
+      background: var(--btn-hover-bg);
+      border-color: var(--btn-hover-border);
+      transform: translateY(-2px);
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--divider);
+      margin: 24px 0 18px;
+    }
+
+    .logout-btn {
+      background: transparent;
+      border: none;
+      color: var(--logout-color);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 6px 12px;
+    }
+
+    .logout-btn:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Tombol Pengganti Skin -->
+  <div class="skin-bar">
+    <button class="skin-btn active" data-theme="default">Dark</button>
+    <button class="skin-btn" data-theme="burgundy">Burgundy</button>
+    <button class="skin-btn" data-theme="light">Light</button>
+  </div>
+
+  <!-- Contoh Isi Card -->
+  <div class="card">
+    <span class="badge">PRO ACCOUNT</span>
+    <h1 class="card-title">Budi Santoso</h1>
+    <p class="card-sub">Full-Stack Developer & UI Designer</p>
+
+    <div class="menu-list">
+      <a href="#" class="menu-btn">Dashboard Utama</a>
+      <a href="#" class="menu-btn">Kelola Proyek</a>
+      <a href="#" class="menu-btn">Pengaturan Akun</a>
+    </div>
+
+    <div class="divider"></div>
+
+    <button class="logout-btn">Keluar dari Sesi</button>
+  </div>
+
+  <!-- Script Pengatur Skin -->
+  <script>
+    const skinButtons = document.querySelectorAll('.skin-btn');
+    const body = document.body;
+
+    function setSkin(skinName) {
+      if (skinName === 'default') {
+        body.removeAttribute('data-skin');
+      } else {
+        body.setAttribute('data-skin', skinName);
+      }
+
+      skinButtons.forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.theme === skinName);
+      });
+
+      localStorage.setItem('selected-skin', skinName);
+    }
+
+    skinButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        setSkin(btn.dataset.theme);
+      });
+    });
+
+    // Terapkan skin tersimpan saat halaman dibuka
+    const savedSkin = localStorage.getItem('selected-skin') || 'default';
+    setSkin(savedSkin);
+  </script>
+
+</body>
+
+
+
     /* Main Container */
     .menu-container {
       background: var(--card-bg);
@@ -239,6 +392,7 @@
     body[data-skin="light"] .btn-m8 .btn-code { background: #e0e7ff; color: #4338ca; }
     body[data-skin="light"] .btn-m9 .btn-code { background: #ccfbf1; color: #0f766e; }
     body[data-skin="light"] .btn-m10 .btn-code { background: #ecfccb; color: #3f6212; }
+    body[data-skin="light"] .btn-m11 .btn-code { background: #ecfccb; color: #3f6212; }
 
     .btn-label {
       font-size: 15px;
@@ -347,4 +501,8 @@
       <a href="./m10/index.html" class="menu-btn btn-m10">
         <span class="btn-code">M10</span>
         <span class="btn-label">Volume</span>
+      </a>
+      <a href="./m10/index.html" class="menu-btn btn-m10">
+        <span class="btn-code">M11</span>
+        <span class="btn-label">Library</span>
       </a>
