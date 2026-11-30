@@ -239,6 +239,7 @@
     body[data-skin="light"] .btn-m8 .btn-code { background: #e0e7ff; color: #4338ca; }
     body[data-skin="light"] .btn-m9 .btn-code { background: #ccfbf1; color: #0f766e; }
     body[data-skin="light"] .btn-m10 .btn-code { background: #ecfccb; color: #3f6212; }
+    body[data-skin="light"] .btn-m11 .btn-code { background: #fae8ff; color: #86198f; }
 
     .btn-label {
       font-size: 15px;
@@ -254,6 +255,8 @@
 
     .logout-link {
       display: inline-block;
+      background: transparent;
+      border: none;
       color: var(--logout-color);
       text-decoration: none;
       font-size: 14px;
@@ -296,7 +299,7 @@
   <!-- PILIHAN SKIN DI POJOK KANAN ATAS -->
   <div class="skin-bar" role="group" aria-label="Pilih Tema Tampilan">
     <button type="button" class="skin-btn active" data-target="dark">Dark Terminal</button>
-    <button type="button" class="skin-btn active" data-target="burgundy">Burgundy Glass</button>
+    <button type="button" class="skin-btn" data-target="burgundy">Burgundy Glass</button>
     <button type="button" class="skin-btn" data-target="light">Clean Light</button>
   </div>
 
@@ -348,3 +351,41 @@
         <span class="btn-code">M10</span>
         <span class="btn-label">Volume</span>
       </a>
+      <a href="./m11/index.html" class="menu-btn btn-m11">
+        <span class="btn-code">M11</span>
+        <span class="btn-label">Library</span>
+      </a>
+    </div>
+
+    <div class="footer-divider"></div>
+    <button type="button" id="logoutBtn" class="logout-link">Keluar / Logout</button>
+  </div>
+  <script>
+    const skinButtons = document.querySelectorAll('.skin-btn');
+    const body = document.body;
+
+    function applySkin(skin) {
+      body.setAttribute('data-skin', skin);
+      skinButtons.forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.target === skin);
+      });
+      try { localStorage.setItem('mcc_skin', skin); } catch (e) {}
+    }
+
+    skinButtons.forEach(btn => {
+      btn.addEventListener('click', () => applySkin(btn.dataset.target));
+    });
+
+    try {
+      applySkin(localStorage.getItem('mcc_skin') || 'dark');
+    } catch (e) {
+      applySkin('dark');
+    }
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      try { localStorage.removeItem('mcc_session'); } catch (e) {}
+      window.location.replace('./index.html');
+    });
+  </script>
+</body>
+</html>
