@@ -1,0 +1,1963 @@
+<!-- SCRIPT PROTEKSI LOGIN -->
+<script>
+  if (localStorage.getItem('mcc_session') !== 'aktif') {
+    window.location.href = '../index.html';
+  }
+</script>
+
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MCCLibrary — SOP, Manual Guides &amp; Operational Repository</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Import & Export Libraries (SheetJS, Mammoth DOCX, PDF.js, jsPDF) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    .doc-prose h1 { font-size: 1.5rem; font-weight: 800; margin: 1rem 0 0.5rem; }
+    .doc-prose h2 { font-size: 1.2rem; font-weight: 700; margin: 1rem 0 0.45rem; border-bottom: 1px solid rgba(148,163,184,0.3); padding-bottom: 0.25rem; }
+    .doc-prose h3 { font-size: 1.02rem; font-weight: 700; margin: 0.85rem 0 0.35rem; }
+    .doc-prose p { margin: 0.45rem 0; line-height: 1.65; }
+    .doc-prose ul { list-style: disc; padding-left: 1.4rem; margin: 0.45rem 0; }
+    .doc-prose ol { list-style: decimal; padding-left: 1.4rem; margin: 0.45rem 0; }
+    .doc-prose li { margin: 0.2rem 0; line-height: 1.6; }
+    .doc-prose table { width: 100%; border-collapse: collapse; margin: 0.85rem 0; font-size: 0.85rem; }
+    .doc-prose th, .doc-prose td { border: 1px solid #cbd5e1; padding: 0.45rem 0.65rem; text-align: left; }
+    .dark .doc-prose th, .dark .doc-prose td { border-color: #334155; }
+    .doc-prose th { background-color: rgba(16, 185, 129, 0.12); font-weight: 700; }
+    .doc-prose blockquote, .doc-callout {
+      border-left: 4px solid #10b981;
+      background: rgba(16, 185, 129, 0.08);
+      padding: 0.65rem 0.9rem;
+      border-radius: 0 0.5rem 0.5rem 0;
+      margin: 0.75rem 0;
+    }
+    #editor-canvas:focus { outline: none; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; color: #000 !important; }
+      #viewer-printable { box-shadow: none !important; border: none !important; padding: 0 !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-150">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none no-print"></div>
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="sticky top-0 z-30 bg-slate-900 dark:bg-slate-900/95 text-white border-b border-slate-800 shadow-sm no-print">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <button id="btn-mobile-sidebar" type="button" class="lg:hidden p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer" aria-label="Toggle Menu">
+          ☰
+        </button>
+        <div class="w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center font-extrabold text-xs tracking-tighter shadow-inner">
+          MCC
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-extrabold tracking-tight" data-i18n="appTitle">MCCLibrary</h1>
+          <p class="text-[11px] text-slate-400 hidden sm:block" data-i18n="appSubtitle">SOP, Panduan Manual &amp; Repositori Operasional</p>
+        </div>
+      </div>
+
+      <!-- Global Search -->
+      <div class="order-3 md:order-2 w-full md:w-80 lg:w-96">
+        <div class="relative">
+          <input id="global-search" type="text" placeholder="Cari dokumen, kode, atau isi..." class="w-full rounded-xl bg-slate-800 border border-slate-700 text-xs text-white placeholder-slate-400 pl-3.5 pr-8 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <button id="btn-clear-search" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs cursor-pointer">✕</button>
+        </div>
+      </div>
+
+      <!-- Right Controls -->
+      <div class="order-2 md:order-3 flex flex-wrap items-center gap-2">
+        <!-- View Switcher: Listing vs Journal -->
+        <div class="inline-flex bg-slate-800 p-1 rounded-xl border border-slate-700">
+          <button id="nav-view-docs" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white cursor-pointer" data-i18n="navDocs">Dokumen</button>
+          <button id="nav-view-journal" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white cursor-pointer flex items-center gap-1.5">
+            <span data-i18n="navJournal">Log Jurnal</span>
+            <span id="badge-journal-count" class="px-1.5 py-0.2 rounded-full bg-slate-950/60 font-mono text-[10px] text-emerald-300">0</span>
+          </button>
+        </div>
+
+        <!-- Bilingual ID / EN -->
+        <div class="inline-flex bg-slate-800 p-1 rounded-xl border border-slate-700">
+          <button id="btn-lang-id" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600 text-white cursor-pointer">ID</button>
+          <button id="btn-lang-en" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-300 hover:text-white cursor-pointer">EN</button>
+        </div>
+
+        <!-- Dark / Light Theme Toggle -->
+        <button id="btn-theme" type="button" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-center text-sm cursor-pointer" title="Toggle Dark/Light Mode">
+          <span id="theme-icon">🌙</span>
+        </button>
+
+        <!-- Backup / Restore JSON -->
+        <button id="btn-backup-json" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 cursor-pointer" data-i18n="btnBackup">
+          Backup JSON
+        </button>
+        <button id="btn-restore-json" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 cursor-pointer" data-i18n="btnRestore">
+          Restore
+        </button>
+        <input id="input-restore-file" type="file" accept=".json" class="hidden" />
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-5 flex flex-col lg:flex-row gap-5">
+
+    <!-- LEFT SIDEBAR: 2-LEVEL FOLDER TREE -->
+    <aside id="sidebar-drawer" class="hidden lg:flex w-full lg:w-80 shrink-0 flex-col gap-4 no-print">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-col gap-3">
+        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5">
+          <div>
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400" data-i18n="folderTreeTitle">Direktori Folder (2 Level)</h2>
+          </div>
+          <button id="btn-add-root-folder" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold cursor-pointer" data-i18n="btnNewFolder">
+            + Folder
+          </button>
+        </div>
+
+        <!-- All Documents Quick Root -->
+        <button id="btn-select-all-docs" type="button" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200 border border-emerald-200/80 dark:border-emerald-800/60 cursor-pointer">
+          <span class="flex items-center gap-2">
+            <span>📚</span>
+            <span data-i18n="allDocuments">Semua Dokumen</span>
+          </span>
+          <span id="count-all-docs" class="px-2 py-0.5 rounded-full bg-white dark:bg-slate-800 font-mono text-[11px]">0</span>
+        </button>
+
+        <!-- Dynamic 2-Level Folder Tree -->
+        <div id="folder-tree-container" class="space-y-1.5 max-h-[62vh] overflow-y-auto pr-0.5"></div>
+
+        <!-- Sidebar Footer Action -->
+        <div class="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px]">
+          <button id="btn-reset-demo" type="button" class="text-slate-500 hover:text-emerald-600 dark:text-slate-400 font-semibold cursor-pointer" data-i18n="btnResetDemo">
+            Reset Data Awal
+          </button>
+          <span class="text-slate-500 dark:text-slate-400 font-mono font-bold">MCC@2026</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- RIGHT WORKSPACE -->
+    <main class="flex-1 min-w-0 flex flex-col gap-5">
+
+      <!-- VIEW A: DOCUMENTS WORKSPACE (LISTING + VIEWER) -->
+      <div id="workspace-docs" class="space-y-5">
+
+        <!-- Active Folder Header & Action Toolbar -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm flex flex-wrap items-center justify-between gap-4 no-print">
+          <div class="space-y-1">
+            <div id="breadcrumb-bar" class="flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+              <span>📚 Semua Dokumen</span>
+            </div>
+            <h2 id="active-folder-heading" class="text-lg sm:text-xl font-extrabold tracking-tight">Semua Dokumen</h2>
+            <p id="active-folder-desc" class="text-xs text-slate-500 dark:text-slate-400">Daftar lengkap seluruh SOP, Manual Guide, dan dokumen operasional.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-new-doc" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold shadow-xs cursor-pointer" data-i18n="btnCreateDoc">
+              + Buat Dokumen Baru
+            </button>
+            <button id="btn-open-import" type="button" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs sm:text-sm font-bold shadow-xs cursor-pointer" data-i18n="btnImportDoc">
+              ↑ Import PDF / Word / Excel
+            </button>
+          </div>
+        </div>
+
+        <!-- KPI Summary Strip -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 no-print">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-sm">
+            <span class="text-[11px] font-bold uppercase text-slate-400" data-i18n="statTotalDocs">Total Dokumen</span>
+            <p id="stat-total-docs" class="text-2xl font-extrabold font-mono mt-1">0</p>
+          </div>
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-sm">
+            <span class="text-[11px] font-bold uppercase text-emerald-600 dark:text-emerald-400" data-i18n="statManualDocs">Editor Manual</span>
+            <p id="stat-manual-docs" class="text-2xl font-extrabold font-mono mt-1">0</p>
+          </div>
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-sm">
+            <span class="text-[11px] font-bold uppercase text-sky-600 dark:text-sky-400" data-i18n="statImportedDocs">File Import (PDF/Word/XLS)</span>
+            <p id="stat-imported-docs" class="text-2xl font-extrabold font-mono mt-1">0</p>
+          </div>
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-sm">
+            <span class="text-[11px] font-bold uppercase text-amber-600 dark:text-amber-400" data-i18n="statLastUpdate">Update Terakhir</span>
+            <p id="stat-last-update" class="text-xs font-mono font-bold mt-2 truncate">-</p>
+          </div>
+        </div>
+
+        <!-- DOCUMENT VIEWER PANEL (Shown when reading a document) -->
+        <div id="panel-doc-viewer" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+          <!-- Viewer Toolbar -->
+          <div class="px-5 py-3 bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 no-print">
+            <button id="btn-close-viewer" type="button" class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-xs font-bold hover:bg-slate-100 cursor-pointer" data-i18n="btnBackList">
+              ← Kembali ke Daftar
+            </button>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="btn-viewer-edit" type="button" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-white text-xs font-bold cursor-pointer" data-i18n="btnEdit">
+                Edit Dokumen
+              </button>
+              <button id="btn-viewer-pdf" type="button" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer">
+                Export PDF
+              </button>
+              <button id="btn-viewer-word" type="button" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold cursor-pointer">
+                Export Word
+              </button>
+              <button id="btn-viewer-excel" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">
+                Export Excel
+              </button>
+            </div>
+          </div>
+
+          <!-- Document Metadata Header & Content -->
+          <div id="viewer-printable" class="p-6 sm:p-8 space-y-6">
+            <div class="border-b-2 border-slate-900 dark:border-slate-700 pb-4 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+              <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span id="view-doc-code" class="px-2.5 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-mono text-xs font-bold">SOP-001</span>
+                  <span id="view-doc-source" class="px-2.5 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold">MANUAL</span>
+                  <span id="view-doc-version" class="px-2.5 py-0.5 rounded-lg bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 font-mono text-xs font-bold">v1.0</span>
+                </div>
+                <h1 id="view-doc-title" class="text-xl sm:text-2xl font-extrabold tracking-tight pt-1">Judul Dokumen</h1>
+                <p id="view-doc-folder" class="text-xs font-semibold text-slate-500 dark:text-slate-400">Folder: SOP</p>
+              </div>
+
+              <div class="text-xs bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl p-3 space-y-1 shrink-0">
+                <div><span class="text-slate-400" data-i18n="lblCreated">Dibuat:</span> <span id="view-doc-created" class="font-mono font-semibold">-</span></div>
+                <div><span class="text-slate-400" data-i18n="lblUpdated">Tgl Update:</span> <span id="view-doc-updated" class="font-mono font-bold text-emerald-700 dark:text-emerald-400">-</span></div>
+                <div><span class="text-slate-400" data-i18n="lblAuthor">Editor:</span> <span id="view-doc-author" class="font-semibold">-</span></div>
+              </div>
+            </div>
+
+            <!-- Optional Native PDF Embedded Frame (for imported PDFs) -->
+            <div id="view-pdf-embed-wrap" class="hidden space-y-2 no-print">
+              <div class="flex items-center justify-between text-xs font-bold text-rose-600 dark:text-rose-400">
+                <span data-i18n="pdfNativePreview">Pratinjau File PDF Asli</span>
+                <button id="btn-toggle-pdf-frame" type="button" class="underline cursor-pointer" data-i18n="togglePdfText">Tampilkan/Sembunyikan Frame PDF</button>
+              </div>
+              <iframe id="view-pdf-iframe" class="w-full h-[520px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white"></iframe>
+            </div>
+
+            <!-- Rich HTML Body -->
+            <div id="view-doc-body" class="doc-prose text-sm text-slate-800 dark:text-slate-200 max-w-none overflow-x-auto"></div>
+          </div>
+        </div>
+
+        <!-- DOCUMENT REDAKSI LISTING TABLE -->
+        <div id="panel-doc-listing" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden no-print">
+          <div class="p-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm sm:text-base font-bold" data-i18n="listingTitle">Redaksi Listing Dokumen &amp; Tanggal Update</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400" data-i18n="listingDesc">Klik judul untuk membaca dokumen, atau gunakan tombol ekspor PDF, Word, dan Excel.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="filter-doc-source" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold">
+                <option value="ALL" data-i18n="filterAllTypes">Semua Tipe Dokumen</option>
+                <option value="MANUAL">Manual Editor</option>
+                <option value="PDF">Imported PDF</option>
+                <option value="WORD">Imported Word (.docx)</option>
+                <option value="EXCEL">Imported Excel (.xlsx)</option>
+              </select>
+              <select id="sort-doc-by" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold">
+                <option value="UPDATED_DESC" data-i18n="sortUpdated">Urutkan: Terbaru Diupdate</option>
+                <option value="CODE_ASC" data-i18n="sortCode">Urutkan: Kode Dokumen</option>
+                <option value="TITLE_ASC" data-i18n="sortTitle">Urutkan: Judul A-Z</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 font-bold uppercase text-slate-600 dark:text-slate-300">
+                  <th class="py-3 px-4" data-i18n="thCode">Kode</th>
+                  <th class="py-3 px-4" data-i18n="thTitle">Judul Dokumen</th>
+                  <th class="py-3 px-4" data-i18n="thFolder">Folder / Subfolder</th>
+                  <th class="py-3 px-4" data-i18n="thType">Sumber</th>
+                  <th class="py-3 px-4 text-center" data-i18n="thVer">Versi</th>
+                  <th class="py-3 px-4" data-i18n="thUpdated">Tanggal Update</th>
+                  <th class="py-3 px-4 text-right" data-i18n="thActions">Aksi &amp; Export</th>
+                </tr>
+              </thead>
+              <tbody id="doc-listing-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW B: ACTIVITY JOURNAL LOG -->
+      <div id="workspace-journal" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden no-print">
+        <div class="p-4 sm:p-5 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold" data-i18n="journalTitle">Log Jurnal Aktivitas Dokumen &amp; Folder</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400" data-i18n="journalDesc">Catatan audit kronologis untuk setiap penambahan, perubahan, penghapusan, import, dan ekspor.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="filter-journal-action" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold">
+              <option value="ALL" data-i18n="jAll">Semua Aktivitas</option>
+              <option value="FOLDER">Folder (Add/Edit/Delete)</option>
+              <option value="DOC_CREATE">Buat Dokumen</option>
+              <option value="DOC_UPDATE">Edit Dokumen</option>
+              <option value="DOC_DELETE">Hapus Dokumen</option>
+              <option value="IMPORT">Import File</option>
+              <option value="EXPORT">Export File</option>
+            </select>
+            <button id="btn-export-journal" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer" data-i18n="btnExportJournal">
+              Export Log Excel
+            </button>
+            <button id="btn-clear-journal" type="button" class="px-3 py-1.5 rounded-xl border border-rose-200 dark:border-rose-900 text-rose-600 dark:text-rose-400 text-xs font-semibold cursor-pointer" data-i18n="btnClearJournal">
+              Bersihkan Log
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 font-bold uppercase text-slate-600 dark:text-slate-300">
+                <th class="py-2.5 px-4" data-i18n="jTime">Waktu</th>
+                <th class="py-2.5 px-4" data-i18n="jAction">Aksi</th>
+                <th class="py-2.5 px-4" data-i18n="jTarget">Target Dokumen / Folder</th>
+                <th class="py-2.5 px-4" data-i18n="jDetail">Keterangan</th>
+                <th class="py-2.5 px-4" data-i18n="jUser">User / PIC</th>
+              </tr>
+            </thead>
+            <tbody id="journal-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- INSTITUTIONAL FOOTER -->
+  <footer class="max-w-[1600px] mx-auto px-4 sm:px-6 py-4 mt-4 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 no-print">
+    <div class="flex items-center gap-2 font-semibold">
+      <span class="font-extrabold text-slate-700 dark:text-slate-200">MCCLibrary</span>
+      <span>•</span>
+      <span data-i18n="appSubtitle">SOP, Panduan Manual &amp; Repositori Operasional</span>
+    </div>
+    <div class="font-mono font-bold text-slate-700 dark:text-slate-300">MCC@2026</div>
+  </footer>
+
+  <!-- MODAL 1: CREATE / EDIT DOCUMENT (RICH TEXT + TABLE BUILDER) -->
+  <div id="modal-doc-editor" class="fixed inset-0 z-50 hidden bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 no-print">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 max-w-4xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between shrink-0">
+        <h3 id="editor-modal-title" class="font-bold text-sm sm:text-base">Buat Dokumen Baru</h3>
+        <button id="btn-close-editor" type="button" class="text-slate-300 hover:text-white font-bold cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-5 space-y-4 overflow-y-auto text-xs flex-1">
+        <input id="edit-doc-id" type="hidden" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <div class="sm:col-span-3">
+            <label class="block font-bold mb-1" data-i18n="lblDocCode">Kode Dokumen</label>
+            <input id="edit-doc-code" type="text" placeholder="SOP-OPS-001" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 font-mono font-bold" />
+          </div>
+          <div class="sm:col-span-6">
+            <label class="block font-bold mb-1" data-i18n="lblDocTitle">Judul Dokumen *</label>
+            <input id="edit-doc-title" type="text" placeholder="Prosedur Operasional Standar..." class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 font-semibold" />
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block font-bold mb-1" data-i18n="lblDocVer">Versi</label>
+            <input id="edit-doc-version" type="text" value="v1.0" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 font-mono" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold mb-1" data-i18n="lblTargetFolder">Folder / Subfolder Tujuan</label>
+            <select id="edit-doc-folder" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 font-semibold"></select>
+          </div>
+          <div>
+            <label class="block font-bold mb-1" data-i18n="lblEditorName">Nama Penulis / PIC Update</label>
+            <input id="edit-doc-author" type="text" value="Operations & Risk Team" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2" />
+          </div>
+        </div>
+
+        <!-- Rich Text Formatting Toolbar -->
+        <div class="border border-slate-300 dark:border-slate-700 rounded-xl overflow-hidden">
+          <div class="bg-slate-100 dark:bg-slate-800 px-2.5 py-2 border-b border-slate-300 dark:border-slate-700 flex flex-wrap items-center gap-1.5">
+            <button type="button" data-cmd="formatBlock" data-val="H2" class="rte-btn px-2 py-1 rounded bg-white dark:bg-slate-700 font-bold hover:bg-emerald-50 cursor-pointer">H2</button>
+            <button type="button" data-cmd="formatBlock" data-val="H3" class="rte-btn px-2 py-1 rounded bg-white dark:bg-slate-700 font-bold hover:bg-emerald-50 cursor-pointer">H3</button>
+            <button type="button" data-cmd="bold" class="rte-btn px-2.5 py-1 rounded bg-white dark:bg-slate-700 font-extrabold hover:bg-emerald-50 cursor-pointer">B</button>
+            <button type="button" data-cmd="italic" class="rte-btn px-2.5 py-1 rounded bg-white dark:bg-slate-700 italic font-serif hover:bg-emerald-50 cursor-pointer">I</button>
+            <button type="button" data-cmd="underline" class="rte-btn px-2.5 py-1 rounded bg-white dark:bg-slate-700 underline hover:bg-emerald-50 cursor-pointer">U</button>
+            <button type="button" data-cmd="insertUnorderedList" class="rte-btn px-2.5 py-1 rounded bg-white dark:bg-slate-700 font-semibold hover:bg-emerald-50 cursor-pointer">• List</button>
+            <button type="button" data-cmd="insertOrderedList" class="rte-btn px-2.5 py-1 rounded bg-white dark:bg-slate-700 font-semibold hover:bg-emerald-50 cursor-pointer">1. List</button>
+            <button id="btn-insert-table" type="button" class="px-2.5 py-1 rounded bg-emerald-600 text-white font-bold hover:bg-emerald-500 cursor-pointer">+ Tabel</button>
+            <button id="btn-insert-callout" type="button" class="px-2.5 py-1 rounded bg-amber-500 text-white font-bold hover:bg-amber-400 cursor-pointer">+ Catatan Penting</button>
+          </div>
+
+          <div id="editor-canvas" contenteditable="true" class="doc-prose min-h-[260px] max-h-[380px] overflow-y-auto p-4 bg-white dark:bg-slate-900 text-sm"></div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 bg-slate-50 dark:bg-slate-800/70 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-2 shrink-0">
+        <button id="btn-cancel-editor" type="button" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-xs font-bold cursor-pointer" data-i18n="btnCancel">Batal</button>
+        <button id="btn-save-doc" type="button" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer" data-i18n="btnSaveDoc">Simpan Dokumen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: IMPORT PDF / WORD / EXCEL -->
+  <div id="modal-import" class="fixed inset-0 z-50 hidden bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 max-w-lg w-full shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 bg-sky-700 text-white flex items-center justify-between">
+        <h3 class="font-bold text-sm sm:text-base" data-i18n="importModalTitle">Import Dokumen (PDF, Word .docx, Excel)</h3>
+        <button id="btn-close-import" type="button" class="text-white/80 hover:text-white font-bold cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-5 space-y-4 text-xs">
+        <div>
+          <label class="block font-bold mb-1" data-i18n="lblTargetFolder">Folder / Subfolder Tujuan</label>
+          <select id="import-target-folder" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 font-semibold"></select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold mb-1" data-i18n="lblDocVer">Versi Awal</label>
+            <input id="import-doc-version" type="text" value="v1.0" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 font-mono" />
+          </div>
+          <div>
+            <label class="block font-bold mb-1" data-i18n="lblEditorName">PIC Import</label>
+            <input id="import-doc-author" type="text" value="Document Admin" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2" />
+          </div>
+        </div>
+
+        <div id="import-dropzone" class="border-2 border-dashed border-sky-400 dark:border-sky-700 rounded-2xl p-6 text-center bg-sky-50/50 dark:bg-sky-950/20 hover:bg-sky-50 dark:hover:bg-sky-950/30 cursor-pointer transition">
+          <div class="text-2xl mb-1.5">📄 📝 📊</div>
+          <p class="font-bold text-sm" data-i18n="dropImportTitle">Klik atau seret file PDF, Word (.docx), atau Excel (.xlsx/.xls/.csv)</p>
+          <p class="text-[11px] text-slate-500 mt-1" data-i18n="dropImportSub">Isi dokumen otomatis diekstrak menjadi format terstruktur yang bisa langsung dilihat, diedit, &amp; diekspor ulang.</p>
+          <input id="input-import-file" type="file" accept=".pdf,.docx,.xlsx,.xls,.csv" multiple class="hidden" />
+        </div>
+
+        <div id="import-status" class="hidden p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 font-semibold text-center">
+          Memproses file...
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: ADD / EDIT FOLDER (LEVEL 1 OR LEVEL 2) -->
+  <div id="modal-folder" class="fixed inset-0 z-50 hidden bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 max-w-md w-full shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+        <h3 id="folder-modal-title" class="font-bold text-sm">Tambah Folder</h3>
+        <button id="btn-close-folder" type="button" class="text-slate-300 hover:text-white font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="p-5 space-y-3 text-xs">
+        <input id="fld-edit-id" type="hidden" />
+        <div>
+          <label class="block font-bold mb-1" data-i18n="lblParentFolder">Induk Folder (Level 1 = Root)</label>
+          <select id="fld-parent-id" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 font-semibold"></select>
+        </div>
+        <div class="grid grid-cols-4 gap-2">
+          <div>
+            <label class="block font-bold mb-1">Ikon</label>
+            <input id="fld-icon" type="text" value="📁" maxlength="4" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-center text-base" />
+          </div>
+          <div class="col-span-3">
+            <label class="block font-bold mb-1" data-i18n="lblFolderName">Nama Folder *</label>
+            <input id="fld-name" type="text" placeholder="Contoh: Order Type" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 font-semibold" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold mb-1" data-i18n="lblFolderDesc">Deskripsi Singkat</label>
+          <input id="fld-desc" type="text" placeholder="Keterangan ruang lingkup folder..." class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2" />
+        </div>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 dark:bg-slate-800/70 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-2">
+        <button id="btn-cancel-folder" type="button" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-xs font-bold cursor-pointer" data-i18n="btnCancel">Batal</button>
+        <button id="btn-save-folder" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer" data-i18n="btnSave">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: SAFE DELETE CONFIRMATION -->
+  <div id="modal-confirm" class="fixed inset-0 z-50 hidden bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 max-w-sm w-full shadow-2xl p-5 space-y-4">
+      <h3 class="text-sm font-extrabold text-rose-600 dark:text-rose-400" data-i18n="confirmTitle">Konfirmasi Penghapusan</h3>
+      <p id="confirm-message" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+      <div class="flex justify-end gap-2">
+        <button id="btn-confirm-no" type="button" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold cursor-pointer" data-i18n="btnCancel">Batal</button>
+        <button id="btn-confirm-yes" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer" data-i18n="btnDelete">Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. BILINGUAL DICTIONARY (ID & EN)
+    // =========================================================================
+    const I18N = {
+      id: {
+        appTitle: 'MCCLibrary',
+        appSubtitle: 'SOP, Panduan Manual & Repositori Operasional',
+        navDocs: 'Dokumen',
+        navJournal: 'Log Jurnal',
+        btnBackup: 'Backup JSON',
+        btnRestore: 'Restore',
+        folderTreeTitle: 'Direktori Folder (2 Level)',
+        btnNewFolder: '+ Folder',
+        allDocuments: 'Semua Dokumen',
+        btnResetDemo: 'Reset Data Awal',
+        btnCreateDoc: '+ Buat Dokumen Baru',
+        btnImportDoc: '↑ Import PDF / Word / Excel',
+        statTotalDocs: 'Total Dokumen',
+        statManualDocs: 'Editor Manual',
+        statImportedDocs: 'File Import (PDF/Word/XLS)',
+        statLastUpdate: 'Update Terakhir',
+        btnBackList: '← Kembali ke Daftar',
+        btnEdit: 'Edit Dokumen',
+        lblCreated: 'Dibuat:',
+        lblUpdated: 'Tgl Update:',
+        lblAuthor: 'Editor:',
+        pdfNativePreview: 'Pratinjau File PDF Asli',
+        togglePdfText: 'Tampilkan/Sembunyikan Frame PDF',
+        listingTitle: 'Redaksi Listing Dokumen & Tanggal Update',
+        listingDesc: 'Klik judul untuk membaca dokumen, atau gunakan tombol ekspor PDF, Word, dan Excel.',
+        filterAllTypes: 'Semua Tipe Dokumen',
+        sortUpdated: 'Urutkan: Terbaru Diupdate',
+        sortCode: 'Urutkan: Kode Dokumen',
+        sortTitle: 'Urutkan: Judul A-Z',
+        thCode: 'Kode',
+        thTitle: 'Judul Dokumen',
+        thFolder: 'Folder / Subfolder',
+        thType: 'Sumber',
+        thVer: 'Versi',
+        thUpdated: 'Tanggal Update',
+        thActions: 'Aksi & Export',
+        journalTitle: 'Log Jurnal Aktivitas Dokumen & Folder',
+        journalDesc: 'Catatan audit kronologis untuk setiap penambahan, perubahan, penghapusan, import, dan ekspor.',
+        jAll: 'Semua Aktivitas',
+        btnExportJournal: 'Export Log Excel',
+        btnClearJournal: 'Bersihkan Log',
+        jTime: 'Waktu',
+        jAction: 'Aksi',
+        jTarget: 'Target Dokumen / Folder',
+        jDetail: 'Keterangan',
+        jUser: 'User / PIC',
+        lblDocCode: 'Kode Dokumen',
+        lblDocTitle: 'Judul Dokumen *',
+        lblDocVer: 'Versi',
+        lblTargetFolder: 'Folder / Subfolder Tujuan',
+        lblEditorName: 'Nama Penulis / PIC Update',
+        btnCancel: 'Batal',
+        btnSaveDoc: 'Simpan Dokumen',
+        importModalTitle: 'Import Dokumen (PDF, Word .docx, Excel)',
+        dropImportTitle: 'Klik atau seret file PDF, Word (.docx), atau Excel (.xlsx/.xls/.csv)',
+        dropImportSub: 'Isi dokumen otomatis diekstrak menjadi format terstruktur yang bisa langsung dilihat, diedit, & diekspor ulang.',
+        lblParentFolder: 'Induk Folder (Level 1 = Root)',
+        lblFolderName: 'Nama Folder *',
+        lblFolderDesc: 'Deskripsi Singkat',
+        btnSave: 'Simpan',
+        confirmTitle: 'Konfirmasi Penghapusan',
+        btnDelete: 'Hapus'
+      },
+      en: {
+        appTitle: 'MCCLibrary',
+        appSubtitle: 'SOP, Manual Guides & Operational Repository',
+        navDocs: 'Documents',
+        navJournal: 'Journal Log',
+        btnBackup: 'Backup JSON',
+        btnRestore: 'Restore',
+        folderTreeTitle: 'Folder Directory (2 Levels)',
+        btnNewFolder: '+ Folder',
+        allDocuments: 'All Documents',
+        btnResetDemo: 'Reset Default Data',
+        btnCreateDoc: '+ New Document',
+        btnImportDoc: '↑ Import PDF / Word / Excel',
+        statTotalDocs: 'Total Documents',
+        statManualDocs: 'Manual Editor',
+        statImportedDocs: 'Imported (PDF/Word/XLS)',
+        statLastUpdate: 'Last Updated',
+        btnBackList: '← Back to Listing',
+        btnEdit: 'Edit Document',
+        lblCreated: 'Created:',
+        lblUpdated: 'Last Updated:',
+        lblAuthor: 'Editor:',
+        pdfNativePreview: 'Native PDF File Preview',
+        togglePdfText: 'Show/Hide PDF Frame',
+        listingTitle: 'Document Editorial Listing & Update Dates',
+        listingDesc: 'Click any title to read, or use quick export buttons for PDF, Word, and Excel.',
+        filterAllTypes: 'All Document Types',
+        sortUpdated: 'Sort: Latest Updated',
+        sortCode: 'Sort: Document Code',
+        sortTitle: 'Sort: Title A-Z',
+        thCode: 'Code',
+        thTitle: 'Document Title',
+        thFolder: 'Folder / Subfolder',
+        thType: 'Source',
+        thVer: 'Version',
+        thUpdated: 'Last Updated',
+        thActions: 'Actions & Export',
+        journalTitle: 'Document & Folder Activity Journal Log',
+        journalDesc: 'Chronological audit trail for every creation, update, deletion, import, and export.',
+        jAll: 'All Activities',
+        btnExportJournal: 'Export Log Excel',
+        btnClearJournal: 'Clear Log',
+        jTime: 'Timestamp',
+        jAction: 'Action',
+        jTarget: 'Target Document / Folder',
+        jDetail: 'Details',
+        jUser: 'User / PIC',
+        lblDocCode: 'Document Code',
+        lblDocTitle: 'Document Title *',
+        lblDocVer: 'Version',
+        lblTargetFolder: 'Target Folder / Subfolder',
+        lblEditorName: 'Author / Update PIC',
+        btnCancel: 'Cancel',
+        btnSaveDoc: 'Save Document',
+        importModalTitle: 'Import Document (PDF, Word .docx, Excel)',
+        dropImportTitle: 'Click or drag PDF, Word (.docx), or Excel (.xlsx/.xls/.csv) files',
+        dropImportSub: 'Content is automatically extracted into structured format ready to view, edit, & re-export.',
+        lblParentFolder: 'Parent Folder (Level 1 = Root)',
+        lblFolderName: 'Folder Name *',
+        lblFolderDesc: 'Short Description',
+        btnSave: 'Save',
+        confirmTitle: 'Confirm Deletion',
+        btnDelete: 'Delete'
+      }
+    };
+
+    // =========================================================================
+    // 2. SEED DATA (2-LEVEL FOLDERS: SOP & MANUAL GUIDE)
+    // =========================================================================
+    function getSeedData() {
+      const folders = [
+        { id: 'fld-sop', parentId: null, name: 'SOP', icon: '📋', desc: 'Standard Operating Procedures — Operasional, Surveillance & Clearing', expanded: true },
+        { id: 'fld-sop-surv', parentId: 'fld-sop', name: 'Market Surveillance & Risk', icon: '🛡️', desc: 'Prosedur pengawasan transaksi, crosstrade & limit risiko' },
+        { id: 'fld-sop-clear', parentId: 'fld-sop', name: 'Clearing & EOD Operations', icon: '⚙️', desc: 'Prosedur rekonsiliasi harian, blocktrade & settlement' },
+
+        { id: 'fld-mg', parentId: null, name: 'Manual Guide', icon: '📘', desc: 'Panduan Pengguna Sistem Trading, ETP & Falcon', expanded: true },
+        { id: 'fld-mg-order', parentId: 'fld-mg', name: 'Order Type', icon: '📊', desc: 'Panduan lengkap tipe order: Limit, Market, Stop, Block & FOK/IOC' },
+        { id: 'fld-mg-etp', parentId: 'fld-mg', name: 'ETP Guidelines', icon: '🌐', desc: 'Electronic Trading Platform (ETP) connectivity & execution rules' },
+        { id: 'fld-mg-falcon', parentId: 'fld-mg', name: 'Falcon Quick Guide', icon: '🦅', desc: 'Panduan cepat penggunaan terminal Falcon OMS & Risk Monitor' }
+      ];
+
+      const docs = [
+        {
+          id: 'doc-101',
+          folderId: 'fld-sop-surv',
+          code: 'SOP-SRV-001',
+          title: 'SOP Pengawasan Crosstrade & Identifikasi Manual Fills (Block Trade)',
+          source: 'MANUAL',
+          version: 'v2.1',
+          createdAt: '2026-10-12 09:00',
+          updatedAt: '2026-11-27 16:40',
+          author: 'Market Surveillance Dept',
+          htmlContent: `
+            <h2>1. Tujuan &amp; Ruang Lingkup</h2>
+            <p>Dokumen ini mengatur tata cara identifikasi transaksi <strong>Block Trade (Manual Fills)</strong> dan pengawasan transaksi <strong>Crosstrade</strong> pada seluruh akun Market Maker (MM), Liquidity Provider (LP), maupun Client reguler.</p>
+            <h2>2. Parameter Deteksi Otomatis</h2>
+            <table>
+              <thead>
+                <tr><th>Klasifikasi</th><th>Kriteria Identifikasi Sistem</th><th>Tindakan Operasional</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>Block Trade</strong></td><td>Kolom <em>Trade Type</em> = Blocktrade / <em>Manual Fills</em></td><td>Pisahkan dari volume normal untuk pelaporan khusus</td></tr>
+                <tr><td><strong>Crosstrade (XT)</strong></td><td>Sub Account sama, Kontrak sama, Execution Time sama, Price &amp; Volume identik, berlawanan Buy/Sell</td><td>Tandai pasangan XT-ID dan verifikasi aturan akun</td></tr>
+              </tbody>
+            </table>
+            <div class="doc-callout"><strong>Catatan Penting:</strong> Setiap pengecualian akun Crosstrade wajib mendapat persetujuan tertulis dari Kepala Divisi Kepatuhan sebelum cut-off EOD pukul 17:00 WIB.</div>
+          `
+        },
+        {
+          id: 'doc-102',
+          folderId: 'fld-sop-clear',
+          code: 'SOP-CLR-004',
+          title: 'SOP Rekonsiliasi Volume Harian & Periodik F&O Trade Listing',
+          source: 'MANUAL',
+          version: 'v1.4',
+          createdAt: '2026-09-18 10:15',
+          updatedAt: '2026-11-26 14:20',
+          author: 'Clearing & Settlement',
+          htmlContent: `
+            <h2>1. Tahapan Rekonsiliasi Harian (T+0)</h2>
+            <ol>
+              <li>Unduh file <strong>F&amp;O Trade Listing</strong> dari sistem kliring setelah sesi perdagangan ditutup.</li>
+              <li>Lakukan validasi pemetaan akun <strong>MM (Market Maker)</strong> dan <strong>LPs (Liquidity Provider)</strong>.</li>
+              <li>Pastikan total lots dan nilai USD pada laporan rekap sesuai dengan mutasi kliring.</li>
+            </ol>
+          `
+        },
+        {
+          id: 'doc-103',
+          folderId: 'fld-mg-order',
+          code: 'MG-ORD-001',
+          title: 'Panduan Lengkap Order Type & Time-in-Force (TIF)',
+          source: 'MANUAL',
+          version: 'v3.0',
+          createdAt: '2026-08-05 11:00',
+          updatedAt: '2026-11-28 09:30',
+          author: 'Trading Desk Support',
+          htmlContent: `
+            <h2>1. Jenis Order Utama</h2>
+            <table>
+              <thead>
+                <tr><th>Order Type</th><th>Deskripsi Eksekusi</th><th>Berlaku Pada</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>Limit Order (LMT)</strong></td><td>Eksekusi pada harga yang ditentukan atau lebih baik.</td><td>Regular Session</td></tr>
+                <tr><td><strong>Market Order (MKT)</strong></td><td>Eksekusi instan mengikuti harga terbaik di order book.</td><td>Continuous Trading</td></tr>
+                <tr><td><strong>Stop Limit (STP-LMT)</strong></td><td>Aktif menjadi Limit Order setelah harga <em>Trigger</em> tersentuh.</td><td>Regular Session</td></tr>
+                <tr><td><strong>Block / Manual Fills</strong></td><td>Pelaporan transaksi negosiasi bilateral di luar order book reguler.</td><td>Block Trade Window</td></tr>
+              </tbody>
+            </table>
+            <h2>2. Time-in-Force (TIF)</h2>
+            <ul>
+              <li><strong>DAY:</strong> Berlaku hingga sesi perdagangan hari berjalan berakhir.</li>
+              <li><strong>IOC (Immediate or Cancel):</strong> Eksekusi segera sebanyak mungkin, sisa volume otomatis dibatalkan.</li>
+              <li><strong>FOK (Fill or Kill):</strong> Harus terpenuhi 100% seketika atau dibatalkan seluruhnya.</li>
+            </ul>
+          `
+        },
+        {
+          id: 'doc-104',
+          folderId: 'fld-mg-etp',
+          code: 'MG-ETP-002',
+          title: 'ETP Guidelines — Ketentuan Konektivitas & Pelaporan Transaksi Elektronik',
+          source: 'MANUAL',
+          version: 'v1.8',
+          createdAt: '2026-09-01 08:45',
+          updatedAt: '2026-11-25 11:10',
+          author: 'Electronic Trading Team',
+          htmlContent: `
+            <h2>1. Standar Akses Electronic Trading Platform (ETP)</h2>
+            <p>Setiap peserta ETP wajib menggunakan kredensial API/FIX yang terdaftar pada Sub Account masing-masing serta mematuhi batas <em>Order-to-Trade Ratio (OTR)</em>.</p>
+            <h2>2. Pelaporan &amp; Audit Trail</h2>
+            <ul>
+              <li>Seluruh instruksi order memiliki stempel waktu milidetik (UTC+7).</li>
+              <li>Perubahan parameter risiko pre-trade pada ETP tercatat otomatis dalam log audit.</li>
+            </ul>
+          `
+        },
+        {
+          id: 'doc-105',
+          folderId: 'fld-mg-falcon',
+          code: 'MG-FLC-001',
+          title: 'Falcon Quick Guide — Navigasi Cepat Order Entry & Position Monitor',
+          source: 'MANUAL',
+          version: 'v2.2',
+          createdAt: '2026-10-20 13:30',
+          updatedAt: '2026-11-28 10:15',
+          author: 'Product Specialist',
+          htmlContent: `
+            <h2>1. Shortcut Keyboard Utama Falcon Terminal</h2>
+            <table>
+              <thead>
+                <tr><th>Shortcut</th><th>Fungsi</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>F1 / Alt+B</code></td><td>Buka tiket Buy Order cepat</td></tr>
+                <tr><td><code>F2 / Alt+S</code></td><td>Buka tiket Sell Order cepat</td></tr>
+                <tr><td><code>Ctrl + W</code></td><td>Tampilkan Working Orders &amp; Amend/Cancel</td></tr>
+                <tr><td><code>Ctrl + P</code></td><td>Buka Net Position &amp; Real-time Margin Monitor</td></tr>
+              </tbody>
+            </table>
+            <div class="doc-callout"><strong>Tips Cepat:</strong> Gunakan fitur klik dua kali pada kolom <em>Bid/Ask</em> di Market Depth untuk mengisi harga otomatis ke tiket order.</div>
+          `
+        }
+      ];
+
+      const journal = [
+        {
+          id: 'jrn-1',
+          time: '2026-11-28 10:15:00',
+          action: 'DOC_UPDATE',
+          target: 'MG-FLC-001 — Falcon Quick Guide',
+          detail: 'Pembaruan tabel shortcut keyboard v2.2',
+          user: 'Product Specialist'
+        },
+        {
+          id: 'jrn-2',
+          time: '2026-11-28 09:30:00',
+          action: 'DOC_UPDATE',
+          target: 'MG-ORD-001 — Panduan Lengkap Order Type',
+          detail: 'Penambahan keterangan Time-in-Force IOC & FOK',
+          user: 'Trading Desk Support'
+        },
+        {
+          id: 'jrn-3',
+          time: '2026-11-27 16:40:00',
+          action: 'DOC_CREATE',
+          target: 'SOP-SRV-001 — SOP Pengawasan Crosstrade',
+          detail: 'Dokumen SOP diterbitkan pada folder Market Surveillance & Risk',
+          user: 'Market Surveillance Dept'
+        }
+      ];
+
+      return { folders, docs, journal };
+    }
+
+    // =========================================================================
+    // 3. APPLICATION STATE & STORAGE
+    // =========================================================================
+    const STORAGE_KEY = 'kb_doc_hub_v1';
+    const state = {
+      lang: localStorage.getItem('kb_lang') || 'id',
+      dark: localStorage.getItem('kb_theme') === 'dark',
+      folders: [],
+      docs: [],
+      journal: [],
+      selectedFolderId: 'ALL',
+      viewingDocId: null,
+      activeView: 'docs', // 'docs' | 'journal'
+      pendingConfirmFn: null
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const t = (k) => (I18N[state.lang] && I18N[state.lang][k]) || I18N.id[k] || k;
+
+    function nowStamp() {
+      const d = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function nowFullStamp() {
+      const d = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+
+    function saveState() {
+      try {
+        // Strip large transient objectURLs before saving JSON to localStorage
+        const cleanDocs = state.docs.map(d => {
+          const copy = { ...d };
+          delete copy.pdfObjectUrl;
+          return copy;
+        });
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          folders: state.folders,
+          docs: cleanDocs,
+          journal: state.journal
+        }));
+      } catch (e) {
+        toast(state.lang === 'id' ? 'Penyimpanan browser penuh. Gunakan Backup JSON.' : 'Browser storage full. Use Backup JSON.', 'err');
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.folders) && Array.isArray(parsed.docs)) {
+            state.folders = parsed.folders;
+            state.docs = parsed.docs;
+            state.journal = parsed.journal || [];
+            return;
+          }
+        }
+      } catch {}
+      const seed = getSeedData();
+      state.folders = seed.folders;
+      state.docs = seed.docs;
+      state.journal = seed.journal;
+      saveState();
+    }
+
+    function addJournal(action, target, detail, user = 'Admin User') {
+      state.journal.unshift({
+        id: `jrn-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        time: nowFullStamp(),
+        action,
+        target,
+        detail,
+        user
+      });
+      saveState();
+      renderJournal();
+    }
+
+    function toast(msg, type = 'ok') {
+      const box = $('toast-container');
+      const el = document.createElement('div');
+      const style = type === 'err'
+        ? 'bg-rose-700 border-rose-300'
+        : type === 'info'
+        ? 'bg-slate-800 border-sky-400'
+        : 'bg-emerald-800 border-emerald-300';
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl text-white text-xs font-semibold shadow-lg border-l-4 ${style}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 3200);
+    }
+
+    // =========================================================================
+    // 4. THEME & BILINGUAL ENGINE
+    // =========================================================================
+    function applyTheme() {
+      document.documentElement.classList.toggle('dark', state.dark);
+      $('theme-icon').textContent = state.dark ? '☀️' : '🌙';
+    }
+
+    function applyLanguage() {
+      $('btn-lang-id').className = state.lang === 'id'
+        ? 'px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600 text-white cursor-pointer'
+        : 'px-2.5 py-1 rounded-lg text-xs font-bold text-slate-300 hover:text-white cursor-pointer';
+      $('btn-lang-en').className = state.lang === 'en'
+        ? 'px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600 text-white cursor-pointer'
+        : 'px-2.5 py-1 rounded-lg text-xs font-bold text-slate-300 hover:text-white cursor-pointer';
+
+      $('global-search').placeholder = state.lang === 'id'
+        ? 'Cari dokumen, kode, atau isi...'
+        : 'Search documents, codes, or content...';
+
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        el.textContent = t(el.getAttribute('data-i18n'));
+      });
+      renderAll();
+    }
+
+    // =========================================================================
+    // 5. 2-LEVEL FOLDER HIERARCHY HELPERS & RENDERING
+    // =========================================================================
+    function getFolderPath(folderId) {
+      const f = state.folders.find(x => x.id === folderId);
+      if (!f) return '-';
+      if (!f.parentId) return `${f.icon || '📁'} ${f.name}`;
+      const p = state.folders.find(x => x.id === f.parentId);
+      return p ? `${p.icon || '📁'} ${p.name}  ›  ${f.icon || '📂'} ${f.name}` : `${f.icon || '📂'} ${f.name}`;
+    }
+
+    function getDescendantFolderIds(folderId) {
+      if (folderId === 'ALL') return null;
+      const children = state.folders.filter(f => f.parentId === folderId).map(f => f.id);
+      return new Set([folderId, ...children]);
+    }
+
+    function populateFolderSelect(selectEl, selectedId = null) {
+      const roots = state.folders.filter(f => !f.parentId);
+      let opts = '';
+      roots.forEach(r => {
+        opts += `<option value="${r.id}" ${selectedId === r.id ? 'selected' : ''}>${r.icon || '📁'} ${r.name}</option>`;
+        const subs = state.folders.filter(s => s.parentId === r.id);
+        subs.forEach(s => {
+          opts += `<option value="${s.id}" ${selectedId === s.id ? 'selected' : ''}>&nbsp;&nbsp;&nbsp;↳ ${s.icon || '📂'} ${s.name}</option>`;
+        });
+      });
+      selectEl.innerHTML = opts;
+    }
+
+    function renderFolderTree() {
+      $('count-all-docs').textContent = state.docs.length;
+      $('btn-select-all-docs').className = state.selectedFolderId === 'ALL'
+        ? 'w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white shadow-xs cursor-pointer'
+        : 'w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold bg-slate-50 hover:bg-slate-100 text-slate-700 dark:bg-slate-800/70 dark:hover:bg-slate-800 dark:text-slate-200 cursor-pointer';
+
+      const roots = state.folders.filter(f => !f.parentId);
+      let html = '';
+
+      roots.forEach(root => {
+        const subs = state.folders.filter(s => s.parentId === root.id);
+        const idsSet = getDescendantFolderIds(root.id);
+        const count = state.docs.filter(d => idsSet.has(d.folderId)).length;
+        const isSelected = state.selectedFolderId === root.id;
+
+        html += `
+          <div class="rounded-xl border ${isSelected ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/30' : 'border-slate-100 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-800/30'} p-1.5 space-y-1">
+            <div class="flex items-center justify-between gap-1 px-1.5 py-1 rounded-lg hover:bg-white dark:hover:bg-slate-800 group">
+              <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                <button type="button" data-toggle-root="${root.id}" class="w-4 text-[10px] text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer">
+                  ${subs.length ? (root.expanded !== false ? '▼' : '▶') : '•'}
+                </button>
+                <button type="button" data-select-folder="${root.id}" class="flex items-center gap-1.5 text-left text-xs font-extrabold truncate flex-1 cursor-pointer ${isSelected ? 'text-emerald-700 dark:text-emerald-300' : ''}">
+                  <span>${root.icon || '📁'}</span>
+                  <span class="truncate">${root.name}</span>
+                </button>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <span class="px-1.5 py-0.2 rounded-full bg-slate-200/80 dark:bg-slate-700 font-mono text-[10px]">${count}</span>
+                <button type="button" data-add-sub="${root.id}" title="Tambah Subfolder" class="opacity-70 group-hover:opacity-100 px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold cursor-pointer">+Sub</button>
+                <button type="button" data-edit-folder="${root.id}" title="Edit Folder" class="opacity-0 group-hover:opacity-100 px-1 text-slate-400 hover:text-amber-500 text-[11px] cursor-pointer">✎</button>
+                <button type="button" data-del-folder="${root.id}" title="Hapus Folder" class="opacity-0 group-hover:opacity-100 px-1 text-slate-400 hover:text-rose-500 text-[11px] cursor-pointer">✕</button>
+              </div>
+            </div>
+        `;
+
+        if (subs.length && root.expanded !== false) {
+          html += `<div class="pl-5 pr-1 space-y-1">`;
+          subs.forEach(sub => {
+            const subCount = state.docs.filter(d => d.folderId === sub.id).length;
+            const subSel = state.selectedFolderId === sub.id;
+            html += `
+              <div class="flex items-center justify-between gap-1 px-2 py-1.5 rounded-lg group ${subSel ? 'bg-emerald-600 text-white font-bold shadow-xs' : 'hover:bg-white dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'}">
+                <button type="button" data-select-folder="${sub.id}" class="flex items-center gap-1.5 text-left text-xs truncate flex-1 cursor-pointer">
+                  <span>${sub.icon || '📂'}</span>
+                  <span class="truncate">${sub.name}</span>
+                </button>
+                <div class="flex items-center gap-1 shrink-0">
+                  <span class="px-1.5 rounded-full font-mono text-[10px] ${subSel ? 'bg-black/25 text-white' : 'bg-slate-200/80 dark:bg-slate-700'}">${subCount}</span>
+                  <button type="button" data-edit-folder="${sub.id}" title="Edit Subfolder" class="opacity-0 group-hover:opacity-100 px-1 text-[11px] ${subSel ? 'text-white' : 'text-slate-400 hover:text-amber-500'} cursor-pointer">✎</button>
+                  <button type="button" data-del-folder="${sub.id}" title="Hapus Subfolder" class="opacity-0 group-hover:opacity-100 px-1 text-[11px] ${subSel ? 'text-white' : 'text-slate-400 hover:text-rose-500'} cursor-pointer">✕</button>
+                </div>
+              </div>
+            `;
+          });
+          html += `</div>`;
+        }
+
+        html += `</div>`;
+      });
+
+      $('folder-tree-container').innerHTML = html;
+    }
+
+    // =========================================================================
+    // 6. DOCUMENT LISTING, KPI & VIEWER RENDERING
+    // =========================================================================
+    function getFilteredDocs() {
+      const q = ($('global-search').value || '').trim().toLowerCase();
+      const srcFilter = $('filter-doc-source').value;
+      const sortBy = $('sort-doc-by').value;
+      const allowedFolders = getDescendantFolderIds(state.selectedFolderId);
+
+      let list = state.docs.filter(d => {
+        if (allowedFolders && !allowedFolders.has(d.folderId)) return false;
+        if (srcFilter !== 'ALL' && d.source !== srcFilter) return false;
+        if (q) {
+          const plain = d.htmlContent.replace(/<[^>]+>/g, ' ').toLowerCase();
+          const hay = `${d.code} ${d.title} ${d.author} ${getFolderPath(d.folderId)} ${plain}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      list.sort((a, b) => {
+        if (sortBy === 'CODE_ASC') return (a.code || '').localeCompare(b.code || '');
+        if (sortBy === 'TITLE_ASC') return (a.title || '').localeCompare(b.title || '');
+        return (b.updatedAt || '').localeCompare(a.updatedAt || '');
+      });
+      return list;
+    }
+
+    function renderDocuments() {
+      // Update Header & Breadcrumb
+      if (state.selectedFolderId === 'ALL') {
+        $('breadcrumb-bar').textContent = `📚 ${t('allDocuments')}`;
+        $('active-folder-heading').textContent = t('allDocuments');
+        $('active-folder-desc').textContent = state.lang === 'id'
+          ? 'Seluruh dokumen SOP, Manual Guide (Order Type, ETP Guidelines, Falcon Quick Guide), dan file import.'
+          : 'All SOPs, Manual Guides (Order Type, ETP Guidelines, Falcon Quick Guide), and imported documents.';
+      } else {
+        const fld = state.folders.find(x => x.id === state.selectedFolderId);
+        $('breadcrumb-bar').textContent = getFolderPath(state.selectedFolderId);
+        $('active-folder-heading').textContent = fld ? `${fld.icon || '📁'} ${fld.name}` : '-';
+        $('active-folder-desc').textContent = (fld && fld.desc) || '';
+      }
+
+      const docs = getFilteredDocs();
+
+      // KPIs
+      $('stat-total-docs').textContent = docs.length;
+      $('stat-manual-docs').textContent = docs.filter(d => d.source === 'MANUAL').length;
+      $('stat-imported-docs').textContent = docs.filter(d => d.source !== 'MANUAL').length;
+      const latest = [...docs].sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''))[0];
+      $('stat-last-update').textContent = latest ? `${latest.updatedAt} (${latest.code})` : '-';
+
+      // Listing Table
+      if (!docs.length) {
+        $('doc-listing-tbody').innerHTML = `
+          <tr>
+            <td colspan="7" class="py-10 text-center text-slate-400">
+              ${state.lang === 'id' ? 'Belum ada dokumen pada folder/filter ini. Klik "+ Buat Dokumen Baru" atau "Import PDF / Word / Excel".' : 'No documents in this folder/filter. Click "+ New Document" or "Import PDF / Word / Excel".'}
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      $('doc-listing-tbody').innerHTML = docs.map(d => {
+        const badgeStyle = d.source === 'PDF'
+          ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
+          : d.source === 'WORD'
+          ? 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300'
+          : d.source === 'EXCEL'
+          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+          : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300';
+
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors">
+            <td class="py-3 px-4 font-mono font-bold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">${d.code || '-'}</td>
+            <td class="py-3 px-4">
+              <button type="button" data-view-doc="${d.id}" class="text-left font-bold text-slate-900 dark:text-white hover:text-emerald-600 dark:hover:text-emerald-400 hover:underline cursor-pointer">
+                ${d.title}
+              </button>
+              <div class="text-[11px] text-slate-400 mt-0.5">PIC: ${d.author || '-'}</div>
+            </td>
+            <td class="py-3 px-4 text-slate-600 dark:text-slate-300 whitespace-nowrap">${getFolderPath(d.folderId)}</td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold ${badgeStyle}">${d.source}</span>
+            </td>
+            <td class="py-3 px-4 text-center font-mono font-semibold">${d.version || 'v1.0'}</td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              <div class="font-mono font-bold text-slate-700 dark:text-slate-200">${d.updatedAt}</div>
+              <div class="text-[10px] text-slate-400">Created: ${d.createdAt}</div>
+            </td>
+            <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
+              <button type="button" data-view-doc="${d.id}" class="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">View</button>
+              <button type="button" data-edit-doc="${d.id}" class="px-2 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-white font-bold cursor-pointer">Edit</button>
+              <button type="button" data-exp-pdf="${d.id}" title="Export PDF" class="px-2 py-1 rounded-lg bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 font-bold cursor-pointer">PDF</button>
+              <button type="button" data-exp-word="${d.id}" title="Export Word" class="px-2 py-1 rounded-lg bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 font-bold cursor-pointer">Word</button>
+              <button type="button" data-exp-excel="${d.id}" title="Export Excel" class="px-2 py-1 rounded-lg bg-teal-100 dark:bg-teal-950 text-teal-700 dark:text-teal-300 font-bold cursor-pointer">XLS</button>
+              <button type="button" data-del-doc="${d.id}" title="Delete" class="px-2 py-1 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950 font-bold cursor-pointer">✕</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openDocumentViewer(docId) {
+      const doc = state.docs.find(d => d.id === docId);
+      if (!doc) return;
+      state.viewingDocId = docId;
+
+      $('view-doc-code').textContent = doc.code || 'DOC';
+      $('view-doc-source').textContent = doc.source;
+      $('view-doc-version').textContent = doc.version || 'v1.0';
+      $('view-doc-title').textContent = doc.title;
+      $('view-doc-folder').textContent = `Folder: ${getFolderPath(doc.folderId)}`;
+      $('view-doc-created').textContent = doc.createdAt;
+      $('view-doc-updated').textContent = doc.updatedAt;
+      $('view-doc-author').textContent = doc.author || '-';
+      $('view-doc-body').innerHTML = doc.htmlContent;
+
+      if (doc.pdfObjectUrl) {
+        $('view-pdf-embed-wrap').classList.remove('hidden');
+        $('view-pdf-iframe').src = doc.pdfObjectUrl;
+      } else {
+        $('view-pdf-embed-wrap').classList.add('hidden');
+        $('view-pdf-iframe').src = '';
+      }
+
+      $('panel-doc-viewer').classList.remove('hidden');
+      $('panel-doc-viewer').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function closeDocumentViewer() {
+      state.viewingDocId = null;
+      $('panel-doc-viewer').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 7. JOURNAL LOG RENDERING & EXPORT
+    // =========================================================================
+    function renderJournal() {
+      $('badge-journal-count').textContent = state.journal.length;
+      const filter = $('filter-journal-action').value;
+      const list = state.journal.filter(j => {
+        if (filter === 'ALL') return true;
+        if (filter === 'FOLDER') return j.action.startsWith('FOLDER');
+        return j.action === filter;
+      });
+
+      if (!list.length) {
+        $('journal-tbody').innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">-</td></tr>`;
+        return;
+      }
+
+      const badgeMap = {
+        FOLDER_CREATE: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300',
+        FOLDER_UPDATE: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
+        FOLDER_DELETE: 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300',
+        DOC_CREATE: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300',
+        DOC_UPDATE: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
+        DOC_DELETE: 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300',
+        IMPORT: 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300',
+        EXPORT: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300'
+      };
+
+      $('journal-tbody').innerHTML = list.map(j => `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/60">
+          <td class="py-2.5 px-4 font-mono whitespace-nowrap">${j.time}</td>
+          <td class="py-2.5 px-4 whitespace-nowrap">
+            <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold ${badgeMap[j.action] || 'bg-slate-100 text-slate-700'}">${j.action}</span>
+          </td>
+          <td class="py-2.5 px-4 font-bold">${j.target}</td>
+          <td class="py-2.5 px-4 text-slate-600 dark:text-slate-300">${j.detail}</td>
+          <td class="py-2.5 px-4 font-semibold whitespace-nowrap">${j.user}</td>
+        </tr>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 8. IMPORT ENGINE: PDF, WORD (.docx), EXCEL (.xlsx / .xls / .csv)
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    async function parsePdfFile(file) {
+      const objectUrl = URL.createObjectURL(file);
+      let htmlParts = [];
+      try {
+        if (window.pdfjsLib) {
+          pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+          const buf = await file.arrayBuffer();
+          const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+          for (let p = 1; p <= pdf.numPages; p++) {
+            const page = await pdf.getPage(p);
+            const content = await page.getTextContent();
+            const text = content.items.map(it => it.str).join(' ');
+            htmlParts.push(`<h3>Page ${p}</h3><p>${escapeHtml(text || '(No selectable text on this page)')}</p>`);
+          }
+        }
+      } catch (err) {
+        htmlParts.push(`<p><em>PDF binary imported (${escapeHtml(file.name)}). Gunakan frame pratinjau PDF di atas untuk membaca tata letak asli.</em></p>`);
+      }
+      return {
+        source: 'PDF',
+        htmlContent: htmlParts.join('\n') || `<p>Imported PDF: ${escapeHtml(file.name)}</p>`,
+        pdfObjectUrl: objectUrl
+      };
+    }
+
+    async function parseWordFile(file) {
+      const buf = await file.arrayBuffer();
+      if (window.mammoth) {
+        const res = await mammoth.convertToHtml({ arrayBuffer: buf });
+        return {
+          source: 'WORD',
+          htmlContent: res.value || `<p>Empty Word document (${escapeHtml(file.name)})</p>`
+        };
+      }
+      throw new Error('Mammoth library unavailable');
+    }
+
+    async function parseExcelFile(file) {
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: 'array' });
+      const sections = wb.SheetNames.map(sheetName => {
+        const sheet = wb.Sheets[sheetName];
+        const tableHtml = XLSX.utils.sheet_to_html(sheet, { editable: false });
+        return `<h2>Sheet: ${escapeHtml(sheetName)}</h2>${tableHtml}`;
+      });
+      return {
+        source: 'EXCEL',
+        htmlContent: sections.join('\n') || `<p>Empty Excel workbook</p>`
+      };
+    }
+
+    async function handleImportFiles(files) {
+      if (!files || !files.length) return;
+      const targetFolder = $('import-target-folder').value || 'fld-sop';
+      const version = $('import-doc-version').value.trim() || 'v1.0';
+      const author = $('import-doc-author').value.trim() || 'Document Admin';
+
+      $('import-status').classList.remove('hidden');
+      let importedCount = 0;
+      let lastCreatedId = null;
+
+      for (const file of files) {
+        const ext = file.name.split('.').pop().toLowerCase();
+        const baseName = file.name.replace(/\.[^.]+$/, '');
+        try {
+          let parsed;
+          if (ext === 'pdf') parsed = await parsePdfFile(file);
+          else if (ext === 'docx') parsed = await parseWordFile(file);
+          else if (['xlsx', 'xls', 'csv'].includes(ext)) parsed = await parseExcelFile(file);
+          else continue;
+
+          const stamp = nowStamp();
+          const newDoc = {
+            id: `doc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            folderId: targetFolder,
+            code: `IMP-${String(state.docs.length + 1).padStart(3, '0')}`,
+            title: baseName,
+            source: parsed.source,
+            version,
+            createdAt: stamp,
+            updatedAt: stamp,
+            author,
+            htmlContent: parsed.htmlContent,
+            pdfObjectUrl: parsed.pdfObjectUrl || null
+          };
+
+          state.docs.unshift(newDoc);
+          lastCreatedId = newDoc.id;
+          importedCount++;
+          addJournal('IMPORT', `${newDoc.code} — ${newDoc.title}`, `Import file ${file.name} (${parsed.source}) ke ${getFolderPath(targetFolder)}`, author);
+        } catch (err) {
+          toast(`Gagal membaca ${file.name}: ${err.message}`, 'err');
+        }
+      }
+
+      $('import-status').classList.add('hidden');
+      $('input-import-file').value = '';
+
+      if (importedCount > 0) {
+        saveState();
+        $('modal-import').classList.add('hidden');
+        renderAll();
+        if (lastCreatedId) openDocumentViewer(lastCreatedId);
+        toast(state.lang === 'id' ? `Berhasil import ${importedCount} dokumen!` : `Successfully imported ${importedCount} document(s)!`);
+      }
+    }
+
+    // =========================================================================
+    // 9. EXPORT ENGINE: PDF, WORD (.doc), EXCEL (.xlsx)
+    // =========================================================================
+    function exportDocToPDF(docId) {
+      const doc = state.docs.find(d => d.id === docId);
+      if (!doc) return;
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+      // Header Banner
+      pdf.setFillColor(15, 23, 42);
+      pdf.rect(14, 14, 182, 10, 'F');
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(11);
+      pdf.setTextColor(255, 255, 255);
+      pdf.text(`${doc.code || 'DOC'}  |  ${doc.version || 'v1.0'}  |  ${doc.source}`, 17, 20.5);
+
+      pdf.setTextColor(15, 23, 42);
+      pdf.setFontSize(14);
+      const titleLines = pdf.splitTextToSize(doc.title, 180);
+      pdf.text(titleLines, 14, 32);
+
+      let y = 32 + titleLines.length * 6.5;
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(9);
+      pdf.setTextColor(90, 90, 90);
+      pdf.text(`Folder: ${getFolderPath(doc.folderId).replace(/[^\x20-\x7E]/g, '')}`, 14, y);
+      y += 5;
+      pdf.text(`Last Updated: ${doc.updatedAt}   |   Editor: ${doc.author || '-'}`, 14, y);
+      y += 4;
+      pdf.setDrawColor(16, 185, 129);
+      pdf.setLineWidth(0.6);
+      pdf.line(14, y, 196, y);
+      y += 7;
+
+      // Extract structured text lines from HTML
+      const tmp = document.createElement('div');
+      tmp.innerHTML = doc.htmlContent;
+      const blocks = tmp.querySelectorAll('h1, h2, h3, p, li, tr, blockquote');
+      pdf.setTextColor(25, 25, 25);
+
+      if (!blocks.length) {
+        const plain = pdf.splitTextToSize(tmp.textContent.trim() || '-', 180);
+        pdf.text(plain, 14, y);
+      } else {
+        blocks.forEach(el => {
+          const tag = el.tagName;
+          let txt = el.textContent.replace(/\s+/g, ' ').trim();
+          if (!txt) return;
+          if (tag === 'TR') {
+            txt = [...el.children].map(c => c.textContent.trim()).join('   |   ');
+          } else if (tag === 'LI') {
+            txt = '• ' + txt;
+          }
+
+          if (tag === 'H1' || tag === 'H2' || tag === 'H3') {
+            pdf.setFont('helvetica', 'bold');
+            pdf.setFontSize(11);
+            y += 2;
+          } else {
+            pdf.setFont('helvetica', 'normal');
+            pdf.setFontSize(9.5);
+          }
+
+          const wrapped = pdf.splitTextToSize(txt, 180);
+          if (y + wrapped.length * 5 > 280) {
+            pdf.addPage();
+            y = 18;
+          }
+          pdf.text(wrapped, 14, y);
+          y += wrapped.length * 5 + 1.5;
+        });
+      }
+
+      // Add MCC@2026 footer on every PDF page
+      const pageCount = pdf.internal.getNumberOfPages();
+      for (let i = 1; i <= pageCount; i++) {
+        pdf.setPage(i);
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFontSize(8);
+        pdf.setTextColor(120, 120, 120);
+        pdf.text(`MCCLibrary  |  MCC@2026`, 14, 290);
+        pdf.text(`Page ${i} of ${pageCount}`, 196, 290, { align: 'right' });
+      }
+
+      const safeName = (doc.code || doc.title).replace(/[^a-zA-Z0-9_-]/g, '_');
+      pdf.save(`${safeName}.pdf`);
+      addJournal('EXPORT', `${doc.code} — ${doc.title}`, 'Export dokumen ke format PDF');
+      toast('Export PDF berhasil!');
+    }
+
+    function exportDocToWord(docId) {
+      const doc = state.docs.find(d => d.id === docId);
+      if (!doc) return;
+
+      const wordHtml = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office"
+              xmlns:w="urn:schemas-microsoft-com:office:word"
+              xmlns="http://www.w3.org/TR/REC-html40">
+        <head><meta charset="utf-8"><title>${escapeHtml(doc.title)}</title>
+        <style>
+          body { font-family: Calibri, Arial, sans-serif; font-size: 11pt; color: #1e293b; }
+          .meta { border-bottom: 2px solid #059669; padding-bottom: 8px; margin-bottom: 14px; }
+          table { border-collapse: collapse; width: 100%; margin: 10px 0; }
+          th, td { border: 1px solid #94a3b8; padding: 6px 8px; text-align: left; }
+          th { background: #ecfdf5; font-weight: bold; }
+          .doc-callout { border-left: 4px solid #059669; background: #f0fdf4; padding: 8px 12px; margin: 10px 0; }
+          .footer { margin-top: 24px; padding-top: 8px; border-top: 1px solid #cbd5e1; font-size: 9pt; color: #64748b; text-align: right; font-weight: bold; }
+        </style></head>
+        <body>
+          <div class="meta">
+            <p style="font-size:9pt;color:#059669;font-weight:bold;margin:0;">MCCLibrary  |  ${escapeHtml(doc.code)} | ${escapeHtml(doc.version)} | ${escapeHtml(doc.source)}</p>
+            <h1 style="margin:4px 0;">${escapeHtml(doc.title)}</h1>
+            <p style="font-size:9pt;color:#64748b;margin:0;">Folder: ${escapeHtml(getFolderPath(doc.folderId))} | Last Updated: ${escapeHtml(doc.updatedAt)} | Editor: ${escapeHtml(doc.author)}</p>
+          </div>
+          ${doc.htmlContent}
+          <div class="footer">MCCLibrary — MCC@2026</div>
+        </body></html>
+      `;
+
+      const blob = new Blob(['\ufeff', wordHtml], { type: 'application/msword' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${(doc.code || doc.title).replace(/[^a-zA-Z0-9_-]/g, '_')}.doc`;
+      a.click();
+      URL.revokeObjectURL(url);
+
+      addJournal('EXPORT', `${doc.code} — ${doc.title}`, 'Export dokumen ke format Word (.doc)');
+      toast('Export Word (.doc) berhasil!');
+    }
+
+    function exportDocToExcel(docId) {
+      const doc = state.docs.find(d => d.id === docId);
+      if (!doc) return;
+
+      const wb = XLSX.utils.book_new();
+      const tmp = document.createElement('div');
+      tmp.innerHTML = doc.htmlContent;
+
+      // Sheet 1: Document Metadata & Structured Lines
+      const metaRows = [
+        ['Document Code', doc.code],
+        ['Title', doc.title],
+        ['Folder', getFolderPath(doc.folderId)],
+        ['Source Type', doc.source],
+        ['Version', doc.version],
+        ['Created At', doc.createdAt],
+        ['Last Updated', doc.updatedAt],
+        ['Editor / PIC', doc.author],
+        [],
+        ['Section / Content']
+      ];
+
+      tmp.querySelectorAll('h1, h2, h3, p, li, blockquote').forEach(el => {
+        const txt = el.textContent.trim();
+        if (txt) metaRows.push([txt]);
+      });
+
+      const ws1 = XLSX.utils.aoa_to_sheet(metaRows);
+      ws1['!cols'] = [{ wch: 24 }, { wch: 72 }];
+      XLSX.utils.book_append_sheet(wb, ws1, 'Document_Info');
+
+      // Additional sheets for any HTML tables inside the document
+      const tables = tmp.querySelectorAll('table');
+      tables.forEach((tbl, idx) => {
+        const wsTbl = XLSX.utils.table_to_sheet(tbl);
+        XLSX.utils.book_append_sheet(wb, wsTbl, `Table_${idx + 1}`);
+      });
+
+      XLSX.writeFile(wb, `${(doc.code || doc.title).replace(/[^a-zA-Z0-9_-]/g, '_')}.xlsx`);
+      addJournal('EXPORT', `${doc.code} — ${doc.title}`, 'Export dokumen ke format Excel (.xlsx)');
+      toast('Export Excel (.xlsx) berhasil!');
+    }
+
+    // =========================================================================
+    // 10. CRUD MODALS (DOCUMENT & FOLDER)
+    // =========================================================================
+    function openDocEditorModal(docId = null) {
+      const isEdit = Boolean(docId);
+      $('editor-modal-title').textContent = isEdit
+        ? (state.lang === 'id' ? 'Edit Dokumen' : 'Edit Document')
+        : (state.lang === 'id' ? 'Buat Dokumen Baru' : 'Create New Document');
+
+      const defaultFolder = state.selectedFolderId === 'ALL' ? 'fld-sop' : state.selectedFolderId;
+      populateFolderSelect($('edit-doc-folder'), defaultFolder);
+
+      if (isEdit) {
+        const doc = state.docs.find(d => d.id === docId);
+        if (!doc) return;
+        $('edit-doc-id').value = doc.id;
+        $('edit-doc-code').value = doc.code || '';
+        $('edit-doc-title').value = doc.title || '';
+        $('edit-doc-version').value = doc.version || 'v1.0';
+        $('edit-doc-folder').value = doc.folderId;
+        $('edit-doc-author').value = doc.author || '';
+        $('editor-canvas').innerHTML = doc.htmlContent || '';
+      } else {
+        $('edit-doc-id').value = '';
+        $('edit-doc-code').value = `DOC-${String(state.docs.length + 1).padStart(3, '0')}`;
+        $('edit-doc-title').value = '';
+        $('edit-doc-version').value = 'v1.0';
+        $('edit-doc-author').value = 'Operations & Risk Team';
+        $('editor-canvas').innerHTML = `<h2>1. Pendahuluan</h2><p>Tuliskan rincian prosedur atau panduan di sini...</p>`;
+      }
+
+      $('modal-doc-editor').classList.remove('hidden');
+    }
+
+    function saveDocumentFromEditor() {
+      const id = $('edit-doc-id').value;
+      const code = $('edit-doc-code').value.trim() || `DOC-${String(state.docs.length + 1).padStart(3, '0')}`;
+      const title = $('edit-doc-title').value.trim();
+      const version = $('edit-doc-version').value.trim() || 'v1.0';
+      const folderId = $('edit-doc-folder').value;
+      const author = $('edit-doc-author').value.trim() || 'Admin';
+      const htmlContent = $('editor-canvas').innerHTML.trim();
+
+      if (!title) {
+        toast(state.lang === 'id' ? 'Judul dokumen wajib diisi!' : 'Document title is required!', 'err');
+        return;
+      }
+
+      const stamp = nowStamp();
+      if (id) {
+        const idx = state.docs.findIndex(d => d.id === id);
+        if (idx !== -1) {
+          state.docs[idx] = {
+            ...state.docs[idx],
+            code, title, version, folderId, author, htmlContent,
+            updatedAt: stamp
+          };
+          addJournal('DOC_UPDATE', `${code} — ${title}`, `Update dokumen (${version}) di ${getFolderPath(folderId)}`, author);
+          toast(state.lang === 'id' ? 'Dokumen berhasil diperbarui!' : 'Document updated!');
+          $('modal-doc-editor').classList.add('hidden');
+          saveState();
+          renderAll();
+          if (state.viewingDocId === id) openDocumentViewer(id);
+        }
+      } else {
+        const newDoc = {
+          id: `doc-${Date.now()}`,
+          folderId,
+          code,
+          title,
+          source: 'MANUAL',
+          version,
+          createdAt: stamp,
+          updatedAt: stamp,
+          author,
+          htmlContent
+        };
+        state.docs.unshift(newDoc);
+        addJournal('DOC_CREATE', `${code} — ${title}`, `Dokumen baru dibuat di ${getFolderPath(folderId)}`, author);
+        toast(state.lang === 'id' ? 'Dokumen baru berhasil disimpan!' : 'New document created!');
+        $('modal-doc-editor').classList.add('hidden');
+        saveState();
+        renderAll();
+        openDocumentViewer(newDoc.id);
+      }
+    }
+
+    function openFolderModal({ editId = null, presetParentId = '' } = {}) {
+      const roots = state.folders.filter(f => !f.parentId && f.id !== editId);
+      $('fld-parent-id').innerHTML = `<option value="">-- Root Folder (Level 1) --</option>` +
+        roots.map(r => `<option value="${r.id}">${r.icon || '📁'} ${r.name} (Level 2 Subfolder)</option>`).join('');
+
+      if (editId) {
+        const f = state.folders.find(x => x.id === editId);
+        if (!f) return;
+        $('folder-modal-title').textContent = state.lang === 'id' ? 'Edit Folder' : 'Edit Folder';
+        $('fld-edit-id').value = f.id;
+        $('fld-parent-id').value = f.parentId || '';
+        $('fld-icon').value = f.icon || '📁';
+        $('fld-name').value = f.name;
+        $('fld-desc').value = f.desc || '';
+      } else {
+        $('folder-modal-title').textContent = presetParentId
+          ? (state.lang === 'id' ? 'Tambah Subfolder (Level 2)' : 'Add Subfolder (Level 2)')
+          : (state.lang === 'id' ? 'Tambah Folder Baru' : 'Add New Folder');
+        $('fld-edit-id').value = '';
+        $('fld-parent-id').value = presetParentId || '';
+        $('fld-icon').value = presetParentId ? '📂' : '📁';
+        $('fld-name').value = '';
+        $('fld-desc').value = '';
+      }
+      $('modal-folder').classList.remove('hidden');
+    }
+
+    function saveFolderModal() {
+      const editId = $('fld-edit-id').value;
+      const parentId = $('fld-parent-id').value || null;
+      const icon = $('fld-icon').value.trim() || (parentId ? '📂' : '📁');
+      const name = $('fld-name').value.trim();
+      const desc = $('fld-desc').value.trim();
+
+      if (!name) {
+        toast(state.lang === 'id' ? 'Nama folder wajib diisi!' : 'Folder name is required!', 'err');
+        return;
+      }
+
+      if (editId) {
+        const f = state.folders.find(x => x.id === editId);
+        if (f) {
+          // Prevent making a folder that already has children into a level-2 child
+          const hasChildren = state.folders.some(c => c.parentId === editId);
+          f.parentId = hasChildren ? null : parentId;
+          f.icon = icon;
+          f.name = name;
+          f.desc = desc;
+          addJournal('FOLDER_UPDATE', `${icon} ${name}`, 'Perubahan nama/deskripsi folder');
+          toast(state.lang === 'id' ? 'Folder diperbarui!' : 'Folder updated!');
+        }
+      } else {
+        const newFld = {
+          id: `fld-${Date.now()}`,
+          parentId,
+          icon,
+          name,
+          desc,
+          expanded: true
+        };
+        state.folders.push(newFld);
+        if (parentId) {
+          const p = state.folders.find(x => x.id === parentId);
+          if (p) p.expanded = true;
+        }
+        addJournal('FOLDER_CREATE', `${icon} ${name}`, parentId ? 'Subfolder Level 2 dibuat' : 'Root Folder Level 1 dibuat');
+        toast(state.lang === 'id' ? 'Folder baru ditambahkan!' : 'Folder added!');
+      }
+
+      $('modal-folder').classList.add('hidden');
+      saveState();
+      renderAll();
+    }
+
+    function askConfirm(message, onConfirm) {
+      $('confirm-message').textContent = message;
+      state.pendingConfirmFn = onConfirm;
+      $('modal-confirm').classList.remove('hidden');
+    }
+
+    function renderAll() {
+      renderFolderTree();
+      renderDocuments();
+      renderJournal();
+    }
+
+    // =========================================================================
+    // 11. EVENT LISTENERS & INITIALIZATION
+    // =========================================================================
+    function bindEvents() {
+      // Theme & Language
+      $('btn-theme').addEventListener('click', () => {
+        state.dark = !state.dark;
+        localStorage.setItem('kb_theme', state.dark ? 'dark' : 'light');
+        applyTheme();
+      });
+      $('btn-lang-id').addEventListener('click', () => { state.lang = 'id'; localStorage.setItem('kb_lang', 'id'); applyLanguage(); });
+      $('btn-lang-en').addEventListener('click', () => { state.lang = 'en'; localStorage.setItem('kb_lang', 'en'); applyLanguage(); });
+
+      // Mobile Sidebar Drawer
+      $('btn-mobile-sidebar').addEventListener('click', () => {
+        $('sidebar-drawer').classList.toggle('hidden');
+      });
+
+      // Switch View: Documents vs Journal
+      $('nav-view-docs').addEventListener('click', () => {
+        state.activeView = 'docs';
+        $('workspace-docs').classList.remove('hidden');
+        $('workspace-journal').classList.add('hidden');
+        $('nav-view-docs').className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white cursor-pointer';
+        $('nav-view-journal').className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white cursor-pointer flex items-center gap-1.5';
+      });
+      $('nav-view-journal').addEventListener('click', () => {
+        state.activeView = 'journal';
+        $('workspace-docs').classList.add('hidden');
+        $('workspace-journal').classList.remove('hidden');
+        $('nav-view-journal').className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white cursor-pointer flex items-center gap-1.5';
+        $('nav-view-docs').className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white cursor-pointer';
+        renderJournal();
+      });
+
+      // Global Search
+      $('global-search').addEventListener('input', (e) => {
+        $('btn-clear-search').classList.toggle('hidden', !e.target.value);
+        renderDocuments();
+      });
+      $('btn-clear-search').addEventListener('click', () => {
+        $('global-search').value = '';
+        $('btn-clear-search').classList.add('hidden');
+        renderDocuments();
+      });
+
+      // Sidebar Folder Tree Interactions
+      $('btn-select-all-docs').addEventListener('click', () => {
+        state.selectedFolderId = 'ALL';
+        closeDocumentViewer();
+        renderAll();
+      });
+      $('btn-add-root-folder').addEventListener('click', () => openFolderModal());
+      $('btn-reset-demo').addEventListener('click', () => {
+        askConfirm(
+          state.lang === 'id' ? 'Kembalikan seluruh folder, dokumen SOP/Manual Guide, dan jurnal ke data contoh awal?' : 'Reset all folders, SOP/Manual Guide documents, and journal to default seed data?',
+          () => {
+            const seed = getSeedData();
+            state.folders = seed.folders;
+            state.docs = seed.docs;
+            state.journal = seed.journal;
+            state.selectedFolderId = 'ALL';
+            closeDocumentViewer();
+            saveState();
+            renderAll();
+            toast('Data awal dipulihkan.');
+          }
+        );
+      });
+
+      $('folder-tree-container').addEventListener('click', (e) => {
+        const tgl = e.target.closest('[data-toggle-root]');
+        if (tgl) {
+          const f = state.folders.find(x => x.id === tgl.getAttribute('data-toggle-root'));
+          if (f) { f.expanded = f.expanded === false ? true : false; saveState(); renderFolderTree(); }
+          return;
+        }
+        const sel = e.target.closest('[data-select-folder]');
+        if (sel) {
+          state.selectedFolderId = sel.getAttribute('data-select-folder');
+          closeDocumentViewer();
+          renderAll();
+          return;
+        }
+        const addSub = e.target.closest('[data-add-sub]');
+        if (addSub) {
+          openFolderModal({ presetParentId: addSub.getAttribute('data-add-sub') });
+          return;
+        }
+        const edFld = e.target.closest('[data-edit-folder]');
+        if (edFld) {
+          openFolderModal({ editId: edFld.getAttribute('data-edit-folder') });
+          return;
+        }
+        const delFld = e.target.closest('[data-del-folder]');
+        if (delFld) {
+          const id = delFld.getAttribute('data-del-folder');
+          const fld = state.folders.find(x => x.id === id);
+          if (!fld) return;
+          askConfirm(
+            state.lang === 'id'
+              ? `Hapus folder "${fld.name}" beserta subfolder & dokumen di dalamnya?`
+              : `Delete folder "${fld.name}" along with its subfolders and documents?`,
+            () => {
+              const delIds = getDescendantFolderIds(id);
+              state.folders = state.folders.filter(x => !delIds.has(x.id));
+              state.docs = state.docs.filter(d => !delIds.has(d.folderId));
+              if (delIds.has(state.selectedFolderId)) state.selectedFolderId = 'ALL';
+              closeDocumentViewer();
+              addJournal('FOLDER_DELETE', `${fld.icon || '📁'} ${fld.name}`, 'Folder dan isinya dihapus');
+              saveState();
+              renderAll();
+              toast('Folder dihapus.');
+            }
+          );
+        }
+      });
+
+      // Document Toolbar & Filters
+      $('btn-new-doc').addEventListener('click', () => openDocEditorModal(null));
+      $('filter-doc-source').addEventListener('change', renderDocuments);
+      $('sort-doc-by').addEventListener('change', renderDocuments);
+
+      // Listing Table Action Delegation
+      $('doc-listing-tbody').addEventListener('click', (e) => {
+        const vw = e.target.closest('[data-view-doc]');
+        if (vw) { openDocumentViewer(vw.getAttribute('data-view-doc')); return; }
+
+        const ed = e.target.closest('[data-edit-doc]');
+        if (ed) { openDocEditorModal(ed.getAttribute('data-edit-doc')); return; }
+
+        const ep = e.target.closest('[data-exp-pdf]');
+        if (ep) { exportDocToPDF(ep.getAttribute('data-exp-pdf')); return; }
+
+        const ew = e.target.closest('[data-exp-word]');
+        if (ew) { exportDocToWord(ew.getAttribute('data-exp-word')); return; }
+
+        const ex = e.target.closest('[data-exp-excel]');
+        if (ex) { exportDocToExcel(ex.getAttribute('data-exp-excel')); return; }
+
+        const dl = e.target.closest('[data-del-doc]');
+        if (dl) {
+          const id = dl.getAttribute('data-del-doc');
+          const doc = state.docs.find(d => d.id === id);
+          if (!doc) return;
+          askConfirm(
+            state.lang === 'id' ? `Hapus dokumen "${doc.code} — ${doc.title}"?` : `Delete document "${doc.code} — ${doc.title}"?`,
+            () => {
+              state.docs = state.docs.filter(d => d.id !== id);
+              if (state.viewingDocId === id) closeDocumentViewer();
+              addJournal('DOC_DELETE', `${doc.code} — ${doc.title}`, 'Dokumen dihapus permanen');
+              saveState();
+              renderAll();
+              toast('Dokumen dihapus.');
+            }
+          );
+        }
+      });
+
+      // Viewer Buttons
+      $('btn-close-viewer').addEventListener('click', closeDocumentViewer);
+      $('btn-viewer-edit').addEventListener('click', () => { if (state.viewingDocId) openDocEditorModal(state.viewingDocId); });
+      $('btn-viewer-pdf').addEventListener('click', () => { if (state.viewingDocId) exportDocToPDF(state.viewingDocId); });
+      $('btn-viewer-word').addEventListener('click', () => { if (state.viewingDocId) exportDocToWord(state.viewingDocId); });
+      $('btn-viewer-excel').addEventListener('click', () => { if (state.viewingDocId) exportDocToExcel(state.viewingDocId); });
+      $('btn-toggle-pdf-frame').addEventListener('click', () => {
+        $('view-pdf-iframe').classList.toggle('hidden');
+      });
+
+      // Rich Text Editor Modal
+      $('btn-close-editor').addEventListener('click', () => $('modal-doc-editor').classList.add('hidden'));
+      $('btn-cancel-editor').addEventListener('click', () => $('modal-doc-editor').classList.add('hidden'));
+      $('btn-save-doc').addEventListener('click', saveDocumentFromEditor);
+
+      document.querySelectorAll('.rte-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          $('editor-canvas').focus();
+          document.execCommand(btn.getAttribute('data-cmd'), false, btn.getAttribute('data-val') || null);
+        });
+      });
+      $('btn-insert-table').addEventListener('click', () => {
+        $('editor-canvas').focus();
+        document.execCommand('insertHTML', false, `
+          <table>
+            <thead><tr><th>Parameter / Tahap</th><th>Keterangan / Ketentuan</th><th>PIC</th></tr></thead>
+            <tbody><tr><td>Item 1</td><td>Detail deskripsi operasional</td><td>Operations</td></tr></tbody>
+          </table><p></p>
+        `);
+      });
+      $('btn-insert-callout').addEventListener('click', () => {
+        $('editor-canvas').focus();
+        document.execCommand('insertHTML', false, `<div class="doc-callout"><strong>Catatan Penting:</strong> Tuliskan informasi peringatan atau pedoman khusus di sini.</div><p></p>`);
+      });
+
+      // Import Modal
+      $('btn-open-import').addEventListener('click', () => {
+        const def = state.selectedFolderId === 'ALL' ? 'fld-sop' : state.selectedFolderId;
+        populateFolderSelect($('import-target-folder'), def);
+        $('modal-import').classList.remove('hidden');
+      });
+      $('btn-close-import').addEventListener('click', () => $('modal-import').classList.add('hidden'));
+      $('import-dropzone').addEventListener('click', () => $('input-import-file').click());
+      $('input-import-file').addEventListener('change', (e) => handleImportFiles(e.target.files));
+      $('import-dropzone').addEventListener('dragover', (e) => e.preventDefault());
+      $('import-dropzone').addEventListener('drop', (e) => {
+        e.preventDefault();
+        handleImportFiles(e.dataTransfer.files);
+      });
+
+      // Folder Modal
+      $('btn-close-folder').addEventListener('click', () => $('modal-folder').classList.add('hidden'));
+      $('btn-cancel-folder').addEventListener('click', () => $('modal-folder').classList.add('hidden'));
+      $('btn-save-folder').addEventListener('click', saveFolderModal);
+
+      // Confirm Modal
+      $('btn-confirm-no').addEventListener('click', () => { state.pendingConfirmFn = null; $('modal-confirm').classList.add('hidden'); });
+      $('btn-confirm-yes').addEventListener('click', () => {
+        $('modal-confirm').classList.add('hidden');
+        if (typeof state.pendingConfirmFn === 'function') state.pendingConfirmFn();
+        state.pendingConfirmFn = null;
+      });
+
+      // Journal Actions
+      $('filter-journal-action').addEventListener('change', renderJournal);
+      $('btn-export-journal').addEventListener('click', () => {
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.journal), 'Activity_Journal');
+        XLSX.writeFile(wb, `Document_Activity_Journal_${new Date().toISOString().slice(0, 10)}.xlsx`);
+        toast('Log Jurnal diekspor ke Excel!');
+      });
+      $('btn-clear-journal').addEventListener('click', () => {
+        askConfirm(
+          state.lang === 'id' ? 'Bersihkan seluruh riwayat Log Jurnal?' : 'Clear all Activity Journal logs?',
+          () => { state.journal = []; saveState(); renderJournal(); toast('Log Jurnal dibersihkan.'); }
+        );
+      });
+
+      // Backup & Restore Full JSON
+      $('btn-backup-json').addEventListener('click', () => {
+        const payload = JSON.stringify({ folders: state.folders, docs: state.docs, journal: state.journal }, null, 2);
+        const blob = new Blob([payload], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `SOP_ManualGuide_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        toast('Backup JSON diunduh!');
+      });
+      $('btn-restore-json').addEventListener('click', () => $('input-restore-file').click());
+      $('input-restore-file').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+          const parsed = JSON.parse(await file.text());
+          if (Array.isArray(parsed.folders) && Array.isArray(parsed.docs)) {
+            state.folders = parsed.folders;
+            state.docs = parsed.docs;
+            state.journal = parsed.journal || [];
+            state.selectedFolderId = 'ALL';
+            closeDocumentViewer();
+            saveState();
+            renderAll();
+            toast('Restore JSON berhasil!');
+          }
+        } catch {
+          toast('File JSON tidak valid.', 'err');
+        }
+        e.target.value = '';
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      applyTheme();
+      bindEvents();
+      applyLanguage();
+    });
+  </script>
+</body>
+</html>
