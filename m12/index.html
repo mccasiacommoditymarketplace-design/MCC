@@ -1,0 +1,2133 @@
+<!-- SCRIPT PROTEKSI LOGIN -->
+<script>
+  if (localStorage.getItem('mcc_session') !== 'aktif') {
+    window.location.href = '../index.html';
+  }
+</script>
+
+
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LelangX — Real Commodities. Multilateral Flow.</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['var(--app-font-sans)', 'Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Google Fonts: Plus Jakarta Sans, Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --app-font-size: 14px;
+      --app-font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    html {
+      font-size: var(--app-font-size);
+    }
+
+    body {
+      font-family: var(--app-font-family);
+    }
+
+    .font-mode-mono,
+    .font-mode-mono * {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace !important;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Clean number inputs */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* Terminal Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(245, 158, 11, 0.65);
+    }
+
+    /* Institutional PDF Print Layout */
+    @media print {
+      html {
+        font-size: 11px !important;
+      }
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      .print-card {
+        background: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #0f172a !important;
+        box-shadow: none !important;
+        break-inside: avoid;
+      }
+      .print-dark-reset {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-color: #cbd5e1 !important;
+      }
+      table {
+        border-collapse: collapse !important;
+        width: 100% !important;
+      }
+      th, td {
+        border-bottom: 1px solid #e2e8f0 !important;
+        padding: 4px 6px !important;
+      }
+      @page {
+        size: A4 landscape;
+        margin: 10mm;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-900 dark:bg-[#0B0F17] dark:text-slate-100 transition-colors duration-150 overflow-x-hidden flex flex-col">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="no-print fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- PRINT-ONLY INSTITUTIONAL REPORT HEADER -->
+  <div class="print-only hidden border-b-2 border-slate-900 pb-3 mb-4">
+    <div class="flex items-center justify-between">
+      <div>
+        <div class="text-xl font-extrabold tracking-tight text-slate-900">
+          Lelang<span class="text-amber-600">X</span> — Official Commodity Auction Clearing Report
+        </div>
+        <div class="text-xs font-semibold text-slate-600">
+          Real Commodities. Multilateral Flow. • 3-Rule Multilateral Auction Price Discovery
+        </div>
+      </div>
+      <div class="text-right font-mono text-xs text-slate-700">
+        <div id="print-timestamp" class="font-bold">Generated: -</div>
+        <div id="print-contract-meta">Contract: -</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOP TERMINAL HEADER -->
+  <header class="no-print sticky top-0 z-30 bg-white/95 dark:bg-[#0B0F17]/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800/90 shadow-xs">
+    <div class="max-w-[1760px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+
+      <!-- Left: Brand Identity ("LelangX" + Geometric LX Icon + Tagline) -->
+      <div class="flex items-center gap-3.5 min-w-0">
+        <!-- Geometric LX Monogram Icon on Obsidian Terminal -->
+        <div class="w-11 h-11 rounded-xl bg-[#0B0F17] border border-amber-500/45 flex items-center justify-center shrink-0 shadow-md">
+          <svg viewBox="0 0 44 44" class="w-8 h-8" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Solid L in Bullion Gold -->
+            <path d="M8 9H13.5V29.5H23.5V35H8V9Z" fill="#F59E0B" />
+            <!-- Interlocking X in Multilateral Emerald & Bullion Gold -->
+            <path d="M18.5 9L26 22L18.5 35H24.2L28.8 26.8L33.4 35H39L31.5 22L39 9H33.4L28.8 17.2L24.2 9H18.5Z" fill="#10B981" />
+            <path d="M26 22L33.4 9H39L31.5 22H26Z" fill="#FBBF24" fill-opacity="0.85" />
+          </svg>
+        </div>
+
+        <div class="min-w-0">
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <span class="text-xl sm:text-2xl font-extrabold tracking-tight leading-none text-slate-900 dark:text-white">
+              Lelang<span class="text-amber-500">X</span>
+            </span>
+            <span id="header-contract-pill" class="px-2 py-0.5 rounded-md font-mono text-[11px] font-extrabold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
+              G10 • Gold 10 oz
+            </span>
+          </div>
+          <p class="text-[11px] font-semibold tracking-wide text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+            Real Commodities. Multilateral Flow.
+          </p>
+        </div>
+      </div>
+
+      <!-- Right: Font Customizer, Language, Theme & Export Controls -->
+      <div class="flex flex-wrap items-center gap-2">
+
+        <!-- Interactive Font Size & Family Customizer -->
+        <div class="flex items-center gap-1.5 bg-slate-100 dark:bg-[#151C2C] px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800">
+          <span class="text-[11px] font-extrabold text-slate-500 dark:text-slate-400 hidden md:inline" id="i18n-font-lbl">Font:</span>
+          <button type="button" id="btn-font-dec" class="w-6 h-6 rounded-lg bg-white dark:bg-[#0B0F17] border border-slate-200 dark:border-slate-700 text-xs font-extrabold hover:border-amber-500 cursor-pointer" title="Perkecil Font">
+            A-
+          </button>
+          <select id="select-font-scale" class="bg-transparent text-xs font-mono font-bold focus:outline-none cursor-pointer">
+            <option value="12">85% (12px)</option>
+            <option value="14" selected>100% (14px)</option>
+            <option value="16">115% (16px)</option>
+            <option value="18">130% (18px)</option>
+          </select>
+          <button type="button" id="btn-font-inc" class="w-6 h-6 rounded-lg bg-white dark:bg-[#0B0F17] border border-slate-200 dark:border-slate-700 text-xs font-extrabold hover:border-amber-500 cursor-pointer" title="Perbesar Font">
+            A+
+          </button>
+          <span class="text-slate-300 dark:text-slate-700">|</span>
+          <select id="select-font-family" class="bg-transparent text-xs font-bold focus:outline-none cursor-pointer" title="Jenis Huruf">
+            <option value="SANS" selected>Sans UI</option>
+            <option value="MONO">Terminal Mono</option>
+          </select>
+        </div>
+
+        <!-- Bilingual ID / EN Switch -->
+        <div class="inline-flex rounded-xl bg-slate-100 dark:bg-[#151C2C] p-1 border border-slate-200 dark:border-slate-800">
+          <button id="btn-lang-id" type="button" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-amber-500 text-slate-950 cursor-pointer transition">
+            ID
+          </button>
+          <button id="btn-lang-en" type="button" class="px-2.5 py-1 rounded-lg text-xs font-extrabold text-slate-600 dark:text-slate-300 hover:text-amber-500 cursor-pointer transition">
+            EN
+          </button>
+        </div>
+
+        <!-- Theme Toggle -->
+        <button id="btn-theme" type="button" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#151C2C] hover:border-amber-500/50 border border-slate-200 dark:border-slate-800 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition">
+          <span id="theme-icon">☀️</span>
+          <span id="i18n-theme-lbl" class="hidden sm:inline">Light</span>
+        </button>
+
+        <!-- Export PDF Button -->
+        <button id="btn-export-pdf" type="button" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-xs cursor-pointer transition">
+          <span>📄</span>
+          <span id="i18n-export-pdf">Export PDF</span>
+        </button>
+
+        <!-- Export CSV -->
+        <button id="btn-export-csv" type="button" class="px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-400 border border-emerald-500/40 text-xs font-extrabold cursor-pointer transition">
+          CSV
+        </button>
+
+        <!-- Export JSON -->
+        <button id="btn-export-json" type="button" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold cursor-pointer transition">
+          JSON
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="flex-1 max-w-[1760px] w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- 1. AUCTION SESSION & 5-MINUTE TRADING HOURS BAR -->
+    <section class="no-print bg-white dark:bg-[#151C2C] rounded-2xl border border-slate-200 dark:border-slate-800/90 p-4 sm:p-5 shadow-sm">
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-center">
+
+        <!-- Countdown & Round Phase (5 cols) -->
+        <div class="xl:col-span-5 flex flex-wrap sm:flex-nowrap items-center gap-4">
+          <div class="bg-slate-950 dark:bg-[#0B0F17] border border-amber-500/40 rounded-2xl px-4 py-3 text-center min-w-[152px] shrink-0">
+            <div id="i18n-timer-lbl" class="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">
+              SISA WAKTU LELANG
+            </div>
+            <div id="session-countdown" class="text-3xl sm:text-4xl font-mono font-extrabold text-amber-400 tabular-nums mt-0.5">
+              05:00
+            </div>
+            <div id="session-sub-clock" class="text-[10px] font-mono text-slate-400 mt-0.5">
+              Sesi #1 • Siklus 5m
+            </div>
+          </div>
+
+          <div class="space-y-1.5 min-w-0 flex-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="phase-badge" class="px-2.5 py-1 rounded-lg font-mono text-xs font-extrabold uppercase bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/40">
+                ● OPEN CALL (ORDER ENTRY)
+              </span>
+              <span id="round-badge" class="px-2 py-0.5 rounded-md font-mono text-xs font-bold bg-slate-100 dark:bg-[#0B0F17] text-slate-600 dark:text-slate-300">
+                Sesi #1
+              </span>
+            </div>
+            <p id="phase-description" class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+              Peserta memasukkan Bid &amp; Offer ke buku pesanan. Pada 60 detik terakhir masuk fase Pre-Close sebelum eksekusi harga tunggal lelang.
+            </p>
+            <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-[#0B0F17] overflow-hidden">
+              <div id="session-progress-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 100%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interval & Speed Controls (3 cols) -->
+        <div class="xl:col-span-3 grid grid-cols-2 gap-2.5 text-xs">
+          <div>
+            <label id="i18n-lbl-interval" class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+              Trading Hours Interval
+            </label>
+            <select id="select-interval" class="w-full rounded-xl bg-slate-50 dark:bg-[#0B0F17] border border-slate-300 dark:border-slate-700 px-2.5 py-2 font-mono font-bold focus:outline-none focus:ring-2 focus:ring-amber-500">
+              <option value="60">1 Menit (60s)</option>
+              <option value="180">3 Menit (180s)</option>
+              <option value="300" selected>5 Menit (Default)</option>
+              <option value="600">10 Menit (600s)</option>
+              <option value="900">15 Menit (900s)</option>
+            </select>
+          </div>
+          <div>
+            <label id="i18n-lbl-speed" class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+              Kecepatan Demo
+            </label>
+            <select id="select-speed" class="w-full rounded-xl bg-slate-50 dark:bg-[#0B0F17] border border-slate-300 dark:border-slate-700 px-2.5 py-2 font-mono font-bold focus:outline-none focus:ring-2 focus:ring-amber-500">
+              <option value="1" selected>1x (Real-Time)</option>
+              <option value="5">5x (Fast Demo)</option>
+              <option value="15">15x (Rapid 20s)</option>
+              <option value="30">30x (Ultra 10s)</option>
+            </select>
+          </div>
+          <div class="col-span-2 flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-[#0B0F17] border border-slate-200 dark:border-slate-800">
+            <label class="inline-flex items-center gap-1.5 font-semibold cursor-pointer">
+              <input id="chk-auto-flow" type="checkbox" class="accent-amber-500 rounded" />
+              <span id="i18n-chk-autoflow">Auto-Order Simulasi saat Timer Jalan</span>
+            </label>
+            <button id="btn-inject-random" type="button" class="text-[11px] font-extrabold text-amber-500 hover:underline cursor-pointer">
+              + Random Order
+            </button>
+          </div>
+        </div>
+
+        <!-- Session Action Buttons (4 cols) -->
+        <div class="xl:col-span-4 flex flex-wrap items-center justify-start xl:justify-end gap-2 text-xs">
+          <button id="btn-toggle-timer" type="button" class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold flex items-center gap-1.5 shadow-xs cursor-pointer transition">
+            <span id="timer-btn-icon">▶</span>
+            <span id="i18n-btn-start">Start Timer</span>
+          </button>
+
+          <button id="btn-force-match" type="button" class="px-3.5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold flex items-center gap-1.5 shadow-xs cursor-pointer transition">
+            <span>⚡</span>
+            <span id="i18n-btn-force">Run Auction Now</span>
+          </button>
+
+          <button id="btn-next-round" type="button" class="px-3.5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-extrabold flex items-center gap-1.5 shadow-xs cursor-pointer transition">
+            <span>⏭</span>
+            <span id="i18n-btn-next">Next Round</span>
+          </button>
+
+          <button id="btn-reset-session" type="button" class="px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-[#0B0F17] hover:border-amber-500/50 border border-slate-200 dark:border-slate-700 font-bold cursor-pointer transition">
+            <span id="i18n-btn-reset">Reset</span>
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- 2. CONTRACT SPECIFICATION CONFIGURATOR (NSI, NPT, NCP, 2SO, NG1, G10 & CUSTOM) -->
+    <section class="print-card bg-white dark:bg-[#151C2C] rounded-2xl border border-slate-200 dark:border-slate-800/90 p-4 sm:p-5 shadow-sm space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="px-2 py-0.5 rounded-md font-mono text-[10px] font-extrabold uppercase bg-amber-500 text-slate-950">
+            CONTRACT SPECIFICATION &amp; IOP
+          </span>
+          <h2 id="i18n-spec-title" class="text-sm sm:text-base font-extrabold">
+            Konfigurasi Kontrak Komoditas (Tick Size, Contract Size &amp; IOP)
+          </h2>
+        </div>
+        <span id="spec-impact-note" class="text-xs font-mono text-emerald-600 dark:text-emerald-400 font-semibold">
+          Tick Size &amp; Contract Size langsung membentuk tangga harga DOM &amp; Nilai Nosional
+        </span>
+      </div>
+
+      <!-- Quick Contract Buttons: NSI, NPT, NCP, 2SO, NG1, G10, CUSTOM -->
+      <div class="no-print flex flex-wrap items-center gap-2 text-xs">
+        <button type="button" data-contract="NSI" class="contract-preset-btn px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 font-mono font-extrabold cursor-pointer transition">
+          NSI <span class="font-sans font-normal text-[11px] opacity-80">(Nano Silver)</span>
+        </button>
+        <button type="button" data-contract="NPT" class="contract-preset-btn px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 font-mono font-extrabold cursor-pointer transition">
+          NPT <span class="font-sans font-normal text-[11px] opacity-80">(Nano Platinum)</span>
+        </button>
+        <button type="button" data-contract="NCP" class="contract-preset-btn px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 font-mono font-extrabold cursor-pointer transition">
+          NCP <span class="font-sans font-normal text-[11px] opacity-80">(Nano Copper)</span>
+        </button>
+        <button type="button" data-contract="2SO" class="contract-preset-btn px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 font-mono font-extrabold cursor-pointer transition">
+          2SO <span class="font-sans font-normal text-[11px] opacity-80">(Soybean Oil)</span>
+        </button>
+        <button type="button" data-contract="NG1" class="contract-preset-btn px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 font-mono font-extrabold cursor-pointer transition">
+          NG1 <span class="font-sans font-normal text-[11px] opacity-80">(Nano Gold 1oz)</span>
+        </button>
+        <button type="button" data-contract="G10" class="contract-preset-btn px-3 py-2 rounded-xl border-2 border-amber-500 bg-amber-500/15 text-amber-500 font-mono font-extrabold cursor-pointer transition">
+          G10 <span class="font-sans font-normal text-[11px] opacity-90">(Gold 10oz)</span>
+        </button>
+        <button type="button" data-contract="CUSTOM" class="contract-preset-btn px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 font-mono font-extrabold cursor-pointer transition">
+          CUSTOM
+        </button>
+      </div>
+
+      <!-- Editable Specification Inputs -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 text-xs">
+        <div>
+          <label class="block text-[10px] font-extrabold uppercase text-slate-500 dark:text-slate-400 mb-1">Code</label>
+          <input id="cfg-code" type="text" value="G10" class="w-full rounded-xl bg-slate-50 dark:bg-[#0B0F17] border border-slate-300 dark:border-slate-700 px-3 py-2 font-mono font-extrabold uppercase" />
+        </div>
+        <div class="col-span-2">
+          <label id="i18n-lbl-cname" class="block text-[10px] font-extrabold uppercase text-slate-500 dark:text-slate-400 mb-1">Contract Name</label>
+          <input id="cfg-name" type="text" value="Gold 10 Troy Oz" class="w-full rounded-xl bg-slate-50 dark:bg-[#0B0F17] border border-slate-300 dark:border-slate-700 px-3 py-2 font-semibold" />
+        </div>
+        <div>
+          <label class="block text-[10px] font-extrabold uppercase text-amber-600 dark:text-amber-400 mb-1">Tick Size</label>
+          <input id="cfg-tick" type="number" step="any" min="0.00001" value="0.10" class="w-full rounded-xl bg-slate-50 dark:bg-[#0B0F17] border border-amber-500/40 px-3 py-2 font-mono font-bold" />
+        </div>
+        <div>
+          <label class="block text-[10px] font-extrabold uppercase text-emerald-600 dark:text-emerald-400 mb-1">Contract Size</label>
+          <input id="cfg-size" type="number" step="any" min="0.001" value="10" class="w-full rounded-xl bg-slate-50 dark:bg-[#0B0F17] border border-emerald-500/40 px-3 py-2 font-mono font-bold" />
+        </div>
+        <div>
+          <label class="block text-[10px] font-extrabold uppercase text-slate-500 dark:text-slate-400 mb-1">Unit / Quote</label>
+          <input id="cfg-unit" type="text" value="USD/oz" class="w-full rounded-xl bg-slate-50 dark:bg-[#0B0F17] border border-slate-300 dark:border-slate-700 px-3 py-2 font-mono font-bold" />
+        </div>
+        <div>
+          <label class="block text-[10px] font-extrabold uppercase text-sky-600 dark:text-sky-400 mb-1">IOP (Opening)</label>
+          <input id="cfg-iop" type="number" step="any" value="2650.00" class="w-full rounded-xl bg-slate-50 dark:bg-[#0B0F17] border border-sky-500/50 px-3 py-2 font-mono font-extrabold text-sky-600 dark:text-sky-400" />
+        </div>
+        <div class="flex items-end">
+          <button id="btn-apply-spec" type="button" class="no-print w-full py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold shadow-xs cursor-pointer transition">
+            <span id="i18n-btn-apply-spec">Apply Spec</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Algorithm Study Scenario Buttons (Mapped dynamically to active Contract Tick Size & IOP) -->
+      <div class="no-print pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span id="i18n-scenario-lbl" class="font-bold text-slate-500 dark:text-slate-400">
+          Muat Skenario Algoritma (Otomatis menyesuaikan Tick Size &amp; IOP kontrak aktif):
+        </span>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" data-scenario="IL5" class="scenario-btn px-2.5 py-1.5 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/40 font-mono font-bold cursor-pointer">
+            IL-5 (Rule 1: Max Lot)
+          </button>
+          <button type="button" data-scenario="IL6" class="scenario-btn px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#0B0F17] hover:border-amber-500/40 border border-slate-200 dark:border-slate-700 font-mono font-bold cursor-pointer">
+            IL-6 (Rule 2A: 1 Zero)
+          </button>
+          <button type="button" data-scenario="IL7" class="scenario-btn px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#0B0F17] hover:border-amber-500/40 border border-slate-200 dark:border-slate-700 font-mono font-bold cursor-pointer">
+            IL-7 (Rule 2B: Multi Zero + IOP)
+          </button>
+          <button type="button" data-scenario="IL8" class="scenario-btn px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#0B0F17] hover:border-amber-500/40 border border-slate-200 dark:border-slate-700 font-mono font-bold cursor-pointer">
+            IL-8 (Rule 3A: All Neg)
+          </button>
+          <button type="button" data-scenario="IL9" class="scenario-btn px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#0B0F17] hover:border-amber-500/40 border border-slate-200 dark:border-slate-700 font-mono font-bold cursor-pointer">
+            IL-9 (Rule 3B: All Pos)
+          </button>
+          <button type="button" data-scenario="IL10" class="scenario-btn px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#0B0F17] hover:border-amber-500/40 border border-slate-200 dark:border-slate-700 font-mono font-bold cursor-pointer">
+            IL-10 (Rule 3C: Mixed + IOP)
+          </button>
+          <button type="button" data-scenario="CLEAR" class="scenario-btn px-2.5 py-1.5 rounded-lg bg-rose-500/10 text-rose-500 border border-rose-500/30 font-mono font-bold cursor-pointer">
+            Clear Orders
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. MAIN WORKSPACE: LEFT (RESULT + ORDER ENTRY + 3-RULE FLOW) | RIGHT (DOM LADDER) -->
+    <section class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+
+      <!-- LEFT COLUMN (4 cols) -->
+      <div class="xl:col-span-4 space-y-5">
+
+        <!-- Auction Clearing Result Card -->
+        <div class="print-card print-dark-reset bg-gradient-to-br from-[#151C2C] to-[#0B0F17] text-white rounded-2xl border-2 border-amber-500/60 p-4 sm:p-5 shadow-lg space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span id="i18n-res-title" class="text-[11px] font-mono font-extrabold uppercase tracking-wider text-amber-400">
+              AUCTION CLEARING RESULT
+            </span>
+            <span id="res-rule-badge" class="px-2 py-0.5 rounded font-mono text-[10px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+              RULE 1 • MATCHED BIGGEST
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 pt-1">
+            <div class="bg-white/5 print-dark-reset rounded-xl p-3 border border-white/10">
+              <div id="i18n-res-price" class="text-[10px] font-mono text-slate-400 uppercase">Auction Price</div>
+              <div id="res-auction-price" class="text-2xl sm:text-3xl font-mono font-extrabold text-amber-400 tabular-nums mt-0.5">
+                2,650.00
+              </div>
+              <div id="res-iop-diff" class="text-[10px] font-mono text-sky-400 mt-0.5">
+                vs IOP: 0.00
+              </div>
+            </div>
+
+            <div class="bg-white/5 print-dark-reset rounded-xl p-3 border border-white/10">
+              <div id="i18n-res-matched" class="text-[10px] font-mono text-slate-400 uppercase">Matched Volume</div>
+              <div id="res-matched-lot" class="text-2xl sm:text-3xl font-mono font-extrabold text-emerald-400 tabular-nums mt-0.5">
+                0 Lot
+              </div>
+              <div id="res-notional-val" class="text-[10px] font-mono text-slate-300 mt-0.5 tabular-nums">
+                Notional: $0
+              </div>
+            </div>
+          </div>
+
+          <div id="res-explanation" class="text-xs text-slate-300 print-dark-reset bg-black/30 rounded-xl p-3 border border-white/10 leading-relaxed">
+            Penjelasan algoritma akan muncul di sini.
+          </div>
+        </div>
+
+        <!-- Participant Order Entry Form (Feeds DOM & Position Allocation) -->
+        <div class="no-print bg-white dark:bg-[#151C2C] rounded-2xl border border-slate-200 dark:border-slate-800/90 p-4 sm:p-5 shadow-sm space-y-3.5">
+          <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5">
+            <h3 id="i18n-order-title" class="text-sm font-extrabold">
+              Input Order Peserta (ETS Order Entry)
+            </h3>
+            <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-500">
+              LIVE DOM FEED
+            </span>
+          </div>
+
+          <form id="form-order-entry" class="space-y-3 text-xs">
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="btn-side-bid" class="py-2.5 rounded-xl font-extrabold bg-emerald-600 text-white shadow-xs cursor-pointer transition">
+                BUY / BID (LONG)
+              </button>
+              <button type="button" id="btn-side-offer" class="py-2.5 rounded-xl font-extrabold bg-slate-100 dark:bg-[#0B0F17] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 cursor-pointer transition">
+                SELL / OFFER (SHORT)
+              </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label id="i18n-lbl-participant" class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">Participant / Member</label>
+                <input id="input-participant" type="text" list="participant-suggestions" value="MM-ALPHA" required class="w-full rounded-xl bg-slate-50 dark:bg-[#0B0F17] border border-slate-300 dark:border-slate-700 px-3 py-2 font-mono font-bold" />
+                <datalist id="participant-suggestions">
+                  <option value="MM-ALPHA"></option>
+                  <option value="LP-GARUDA"></option>
+                  <option value="CLIENT-NUSANTARA"></option>
+                  <option value="CLIENT-BULLION"></option>
+                  <option value="PT-ARTHA-KOMODITI"></option>
+                  <option value="PT-MITRA-LOGAM"></option>
+                </datalist>
+              </div>
+              <div>
+                <label id="i18n-lbl-price" class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">Price (Tick-Aligned)</label>
+                <select id="input-order-price" class="w-full rounded-xl bg-slate-50 dark:bg-[#0B0F17] border border-slate-300 dark:border-slate-700 px-3 py-2 font-mono font-bold"></select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 items-end">
+              <div>
+                <label id="i18n-lbl-lots" class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">Order Lots</label>
+                <input id="input-order-lot" type="number" min="1" max="100000" value="10" required class="w-full rounded-xl bg-slate-50 dark:bg-[#0B0F17] border border-slate-300 dark:border-slate-700 px-3 py-2 font-mono font-bold" />
+              </div>
+              <button type="submit" id="btn-submit-order" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold shadow-xs cursor-pointer transition">
+                + Submit BID
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- 3-Rule Flowchart Visualizer -->
+        <div class="no-print bg-white dark:bg-[#151C2C] rounded-2xl border border-slate-200 dark:border-slate-800/90 p-4 sm:p-5 shadow-sm space-y-2.5 text-xs">
+          <div class="flex items-center justify-between">
+            <h3 id="i18n-flow-title" class="text-sm font-extrabold">Alur 3 Aturan Harga Lelang ACM</h3>
+            <span class="font-mono text-[10px] font-bold text-amber-500">RULE PATH</span>
+          </div>
+
+          <div id="flow-node-r1" class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 transition">
+            <div class="flex justify-between font-extrabold">
+              <span>1. Matched-Lot Biggest</span>
+              <span id="flow-r1-stat" class="font-mono">Max: 0</span>
+            </div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+              Harga tunggal dengan volume Matched Lot terbesar langsung menjadi Auction Price.
+            </div>
+          </div>
+
+          <div id="flow-node-r2" class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 transition">
+            <div class="flex justify-between font-extrabold">
+              <span>2. Unmatched-Lot = 0 (+ IOP Tie-Breaker)</span>
+              <span id="flow-r2-stat" class="font-mono">Zero: 0</span>
+            </div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+              Jika &gt;1 harga seri di Rule 1, pilih yang Unmatched = 0. Jika &gt;1 bernilai 0, pilih yang terdekat dengan <strong>IOP</strong>.
+            </div>
+          </div>
+
+          <div id="flow-node-r3" class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 transition">
+            <div class="flex justify-between font-extrabold">
+              <span>3. Market Pressure (+ IOP Tie-Breaker)</span>
+              <span id="flow-r3-stat" class="font-mono">-</span>
+            </div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+              All Neg → Harga Terendah • All Pos → Harga Tertinggi • Mixed Neg &amp; Pos → Terdekat dengan <strong>IOP</strong>.
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- RIGHT COLUMN (8 cols): DEPTH OF MARKET (DOM) PRICE LADDER -->
+      <div class="xl:col-span-8 print-card bg-white dark:bg-[#151C2C] rounded-2xl border border-slate-200 dark:border-slate-800/90 shadow-sm overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 id="i18n-dom-title" class="text-sm sm:text-base font-extrabold">
+              Depth of Market (DOM) &amp; Kalkulasi Lelang Multilateral
+            </h2>
+            <p id="i18n-dom-desc" class="text-xs text-slate-500 dark:text-slate-400">
+              Tangga harga otomatis mengikuti <strong>Tick Size</strong> &amp; <strong>IOP</strong> kontrak. Anda juga dapat mengedit kolom Bid/Offer langsung di DOM.
+            </p>
+          </div>
+          <div class="flex items-center gap-2 text-[11px] font-mono flex-wrap">
+            <span id="dom-spec-badge" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#0B0F17] border border-slate-200 dark:border-slate-700 font-bold">
+              Tick: 0.10 | Mult: 10
+            </span>
+            <span class="px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/30 font-extrabold">
+              IOP: <span id="dom-iop-pill">2650.00</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-50 dark:bg-[#0B0F17] border-b border-slate-200 dark:border-slate-800 text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <th class="py-3 px-2.5 text-right text-emerald-600 dark:text-emerald-400">Cum. Bid<br/><span class="font-normal text-[9px]">(High→Low)</span></th>
+                <th class="py-3 px-2.5 text-center text-emerald-600 dark:text-emerald-400">Bid (Lot)</th>
+                <th class="py-3 px-3 text-center bg-slate-100/80 dark:bg-slate-800/60 text-slate-900 dark:text-white">Quoted Price<br/><span id="dom-unit-header" class="font-normal text-[9px]">(USD/oz)</span></th>
+                <th class="py-3 px-2.5 text-center text-rose-600 dark:text-rose-400">Offer (Lot)</th>
+                <th class="py-3 px-2.5 text-left text-rose-600 dark:text-rose-400">Cum. Offer<br/><span class="font-normal text-[9px]">(Low→High)</span></th>
+                <th class="py-3 px-2.5 text-right text-amber-600 dark:text-amber-400">Matched<br/>Lot</th>
+                <th class="py-3 px-2.5 text-right">Unmatched<br/>Lot</th>
+                <th class="py-3 px-2.5 text-right">Matched Value<br/><span class="font-normal text-[9px]">(Notional)</span></th>
+                <th class="py-3 px-2.5 text-center">Status</th>
+              </tr>
+            </thead>
+            <tbody id="dom-tbody" class="divide-y divide-slate-100 dark:divide-slate-800/80 tabular-nums font-mono"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- 4. HASIL ALOKASI POSISI PESERTA (PARTICIPANT POSITION ALLOCATION TABLE) -->
+    <section class="print-card bg-white dark:bg-[#151C2C] rounded-2xl border-2 border-emerald-500/40 dark:border-emerald-500/35 shadow-sm overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="px-2 py-0.5 rounded-md font-mono text-[10px] font-extrabold uppercase bg-emerald-500 text-slate-950">
+              CLEARING &amp; POSITION ALLOCATION
+            </span>
+            <h2 id="i18n-alloc-title" class="text-sm sm:text-base font-extrabold">
+              Hasil Alokasi Posisi Peserta (Siapa yang Mendapatkan Posisi)
+            </h2>
+          </div>
+          <p id="i18n-alloc-desc" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Alokasi berdasarkan <strong>Price-Time Priority</strong>: Bid ≥ Auction Price (tertinggi &amp; tercepat lebih dulu) dan Offer ≤ Auction Price (terendah &amp; tercepat lebih dulu).
+          </p>
+        </div>
+
+        <!-- Allocation Filter & Summary Totals -->
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <div class="no-print inline-flex rounded-xl bg-slate-100 dark:bg-[#0B0F17] p-1 border border-slate-200 dark:border-slate-800">
+            <button type="button" data-alloc-filter="ALL" class="alloc-filter-btn px-2.5 py-1 rounded-lg font-extrabold bg-amber-500 text-slate-950 cursor-pointer">
+              All Orders
+            </button>
+            <button type="button" data-alloc-filter="MATCHED" class="alloc-filter-btn px-2.5 py-1 rounded-lg font-extrabold text-slate-600 dark:text-slate-300 cursor-pointer">
+              Matched Only
+            </button>
+            <button type="button" data-alloc-filter="UNMATCHED" class="alloc-filter-btn px-2.5 py-1 rounded-lg font-extrabold text-slate-600 dark:text-slate-300 cursor-pointer">
+              Unmatched Only
+            </button>
+          </div>
+          <span id="alloc-summary-pill" class="px-3 py-1.5 rounded-xl font-mono font-extrabold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 tabular-nums">
+            Long: 0 Lot | Short: 0 Lot
+          </span>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-slate-50 dark:bg-[#0B0F17] border-b border-slate-200 dark:border-slate-800 text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <th class="py-3 px-3">Order ID</th>
+              <th class="py-3 px-3">Time</th>
+              <th class="py-3 px-3">Participant / Member</th>
+              <th class="py-3 px-3">Side / Position</th>
+              <th class="py-3 px-3 text-right">Order Price</th>
+              <th class="py-3 px-3 text-right">Clearing Price</th>
+              <th class="py-3 px-3 text-right">Order Lots</th>
+              <th class="py-3 px-3 text-right text-emerald-600 dark:text-emerald-400">Matched Lots</th>
+              <th class="py-3 px-3 text-right text-slate-500">Unmatched</th>
+              <th class="py-3 px-3 text-right text-amber-600 dark:text-amber-400">Position Notional</th>
+              <th class="py-3 px-3 text-center">Allocation Status</th>
+              <th class="no-print py-3 px-2.5 text-center">Del</th>
+            </tr>
+          </thead>
+          <tbody id="allocation-tbody" class="divide-y divide-slate-100 dark:divide-slate-800/80 tabular-nums font-mono"></tbody>
+          <tfoot id="allocation-tfoot" class="bg-slate-50 dark:bg-[#0B0F17] border-t-2 border-slate-200 dark:border-slate-800 font-mono font-extrabold text-xs tabular-nums"></tfoot>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. CUMULATIVE CURVE CHART & SESSION ROUND HISTORY -->
+    <section class="no-print grid grid-cols-1 xl:grid-cols-12 gap-5">
+
+      <!-- Supply-Demand Depth Curve SVG (6 cols) -->
+      <div class="xl:col-span-6 bg-white dark:bg-[#151C2C] rounded-2xl border border-slate-200 dark:border-slate-800/90 p-4 sm:p-5 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 id="i18n-chart-title" class="text-sm font-extrabold">Kurva Akumulasi Bid vs. Offer</h3>
+            <p id="i18n-chart-desc" class="text-xs text-slate-500 dark:text-slate-400">Visualisasi perpotongan permintaan (Bid) &amp; penawaran (Offer) sekitar IOP.</p>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] font-mono font-bold">
+            <span class="text-emerald-500">● Cum Bid</span>
+            <span class="text-rose-500">● Cum Offer</span>
+            <span class="text-sky-400">┆ IOP</span>
+          </div>
+        </div>
+        <div class="w-full overflow-hidden rounded-xl bg-slate-50 dark:bg-[#0B0F17] border border-slate-200 dark:border-slate-800 p-2">
+          <svg id="auction-curve-svg" viewBox="0 0 640 250" class="w-full h-auto block"></svg>
+        </div>
+      </div>
+
+      <!-- Round Execution History Log (6 cols) -->
+      <div class="xl:col-span-6 bg-white dark:bg-[#151C2C] rounded-2xl border border-slate-200 dark:border-slate-800/90 shadow-sm overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+          <div>
+            <h3 id="i18n-history-title" class="text-sm font-extrabold">Riwayat Sesi Lelang (5-Min Auction Rounds)</h3>
+            <p id="i18n-history-desc" class="text-xs text-slate-500 dark:text-slate-400">Log hasil harga lelang setiap ronde eksekusi.</p>
+          </div>
+          <span id="history-count" class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-500">0 rounds</span>
+        </div>
+        <div class="overflow-x-auto max-h-[260px]">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="sticky top-0 bg-slate-50 dark:bg-[#0B0F17] border-b border-slate-200 dark:border-slate-800 text-[10px] font-extrabold uppercase text-slate-500">
+              <tr>
+                <th class="py-2.5 px-3">Round</th>
+                <th class="py-2.5 px-3">Contract</th>
+                <th class="py-2.5 px-3 text-right">IOP</th>
+                <th class="py-2.5 px-3 text-right">Auction Price</th>
+                <th class="py-2.5 px-3 text-right">Matched</th>
+                <th class="py-2.5 px-3">Rule</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody" class="divide-y divide-slate-100 dark:divide-slate-800/80 tabular-nums font-mono"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- BRAND FOOTER -->
+  <footer class="max-w-[1760px] w-full mx-auto px-4 sm:px-6 py-4 mt-4 border-t border-slate-200 dark:border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+    <div class="flex items-center gap-2 font-bold">
+      <span class="text-slate-900 dark:text-white">Lelang<span class="text-amber-500">X</span></span>
+      <span>•</span>
+      <span>Real Commodities. Multilateral Flow.</span>
+    </div>
+    <div id="i18n-footer-right" class="font-mono text-[11px]">
+      Multilateral Commodity Auction Engine
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. BILINGUAL DICTIONARY (ID | EN)
+    // =========================================================================
+    const I18N = {
+      id: {
+        fontLbl: 'Font:',
+        themeLight: 'Light',
+        themeDark: 'Dark',
+        exportPdf: 'Export PDF',
+        timerLbl: 'SISA WAKTU LELANG',
+        lblInterval: 'Interval Trading Hours',
+        lblSpeed: 'Kecepatan Demo',
+        chkAutoflow: 'Auto-Order Simulasi saat Timer Jalan',
+        btnStart: 'Start Timer',
+        btnPause: 'Pause Timer',
+        btnForce: 'Run Auction Now',
+        btnNext: 'Next Round',
+        btnReset: 'Reset',
+        specTitle: 'Konfigurasi Kontrak Komoditas (Tick Size, Contract Size & IOP)',
+        lblCname: 'Nama Kontrak',
+        btnApplySpec: 'Terapkan Spek',
+        scenarioLbl: 'Muat Skenario Algoritma (Otomatis menyesuaikan Tick Size & IOP kontrak aktif):',
+        resTitle: 'HASIL PENETAPAN HARGA LELANG',
+        resPrice: 'Auction Price',
+        resMatched: 'Matched Volume',
+        orderTitle: 'Input Order Peserta (ETS Order Entry)',
+        lblParticipant: 'Partisipan / Anggota',
+        lblPrice: 'Harga (Sesuai Tick)',
+        lblLots: 'Jumlah Lot',
+        flowTitle: 'Alur 3 Aturan Harga Lelang ACM',
+        domTitle: 'Depth of Market (DOM) & Kalkulasi Lelang Multilateral',
+        domDesc: 'Tangga harga otomatis mengikuti Tick Size & IOP kontrak. Edit angka Bid/Offer langsung di DOM atau lewat form order.',
+        allocTitle: 'Hasil Alokasi Posisi Peserta (Siapa yang Mendapatkan Posisi)',
+        allocDesc: 'Alokasi berdasarkan Price-Time Priority: Bid ≥ Auction Price (tertinggi & tercepat lebih dulu) dan Offer ≤ Auction Price (terendah & tercepat lebih dulu).',
+        chartTitle: 'Kurva Akumulasi Bid vs. Offer',
+        chartDesc: 'Visualisasi perpotongan permintaan (Bid) & penawaran (Offer) sekitar IOP.',
+        historyTitle: 'Riwayat Sesi Lelang (5-Min Auction Rounds)',
+        historyDesc: 'Log hasil harga lelang setiap ronde eksekusi.',
+        footerRight: 'Platform Simulasi Lelang Komoditas Multilateral'
+      },
+      en: {
+        fontLbl: 'Font:',
+        themeLight: 'Light',
+        themeDark: 'Dark',
+        exportPdf: 'Export PDF',
+        timerLbl: 'AUCTION COUNTDOWN',
+        lblInterval: 'Trading Hours Interval',
+        lblSpeed: 'Demo Speed',
+        chkAutoflow: 'Auto-Inject Orders While Running',
+        btnStart: 'Start Timer',
+        btnPause: 'Pause Timer',
+        btnForce: 'Run Auction Now',
+        btnNext: 'Next Round',
+        btnReset: 'Reset',
+        specTitle: 'Commodity Contract Specification (Tick Size, Contract Size & IOP)',
+        lblCname: 'Contract Name',
+        btnApplySpec: 'Apply Spec',
+        scenarioLbl: 'Load Algorithm Scenario (Auto-scaled to active Contract Tick Size & IOP):',
+        resTitle: 'AUCTION CLEARING RESULT',
+        resPrice: 'Auction Price',
+        resMatched: 'Matched Volume',
+        orderTitle: 'Participant Order Entry (ETS Terminal)',
+        lblParticipant: 'Participant / Member',
+        lblPrice: 'Quoted Price (Tick-Aligned)',
+        lblLots: 'Order Lots',
+        flowTitle: 'ACM 3-Rule Auction Price Algorithm',
+        domTitle: 'Depth of Market (DOM) & Multilateral Auction Ladder',
+        domDesc: 'Price ladder dynamically aligns to Contract Tick Size & IOP. Edit Bid/Offer inline on DOM or via the order ticket.',
+        allocTitle: 'Participant Position Allocation Results (Who Gets Filled)',
+        allocDesc: 'Allocated via Price-Time Priority: Bids >= Auction Price (highest price & earliest time first) and Offers <= Auction Price (lowest price & earliest time first).',
+        chartTitle: 'Cumulative Bid vs. Offer Depth Curve',
+        chartDesc: 'Visual intersection of Bid demand & Offer supply around IOP.',
+        historyTitle: 'Auction Session History (5-Min Rounds)',
+        historyDesc: 'Execution log across consecutive auction rounds.',
+        footerRight: 'Multilateral Commodity Auction Engine'
+      }
+    };
+
+    // =========================================================================
+    // 2. REAL COMMODITY CONTRACT PRESETS (NSI, NPT, NCP, 2SO, NG1, G10)
+    // =========================================================================
+    const CONTRACT_SPECS = {
+      NSI: { code: 'NSI', name: 'Nano Silver 100 oz', tickSize: 0.005, contractSize: 100, unit: 'USD/oz', iop: 31.250 },
+      NPT: { code: 'NPT', name: 'Nano Platinum 1 oz', tickSize: 0.10, contractSize: 1, unit: 'USD/oz', iop: 985.50 },
+      NCP: { code: 'NCP', name: 'Nano Copper 250 lbs', tickSize: 0.0005, contractSize: 250, unit: 'USD/lb', iop: 4.2500 },
+      '2SO': { code: '2SO', name: 'Mini Soybean Oil', tickSize: 0.01, contractSize: 600, unit: 'USD/cwt', iop: 45.50 },
+      NG1: { code: 'NG1', name: 'Nano Gold 1 Troy oz', tickSize: 0.10, contractSize: 1, unit: 'USD/oz', iop: 2650.00 },
+      G10: { code: 'G10', name: 'Gold 10 Troy oz', tickSize: 0.10, contractSize: 10, unit: 'USD/oz', iop: 2650.00 },
+      CUSTOM: { code: 'CUSTOM', name: 'Custom Commodity Contract', tickSize: 1, contractSize: 10, unit: 'IDR/kg', iop: 2469 }
+    };
+
+    // Official ACM PDF scenarios expressed in Tick Offsets relative to IOP
+    // In PDF IL-5..IL-10, IOP = 2469 and tick = 1, so offset = (price - 2469)
+    const SCENARIO_OFFSETS = {
+      IL5: {
+        name: 'IL-5 (Rule 1 — Single Biggest Matched Lot)',
+        bids: [
+          { offset: -1, lot: 10, participant: 'MM-ALPHA', time: '09:00:05' },
+          { offset: -3, lot: 5, participant: 'CLIENT-NUSANTARA', time: '09:00:18' },
+          { offset: -5, lot: 15, participant: 'LP-GARUDA', time: '09:00:42' },
+          { offset: -8, lot: 7, participant: 'PT-ARTHA-KOMODITI', time: '09:01:10' }
+        ],
+        offers: [
+          { offset: -4, lot: 10, participant: 'CLIENT-BULLION', time: '09:00:12' },
+          { offset: -6, lot: 12, participant: 'MM-ALPHA', time: '09:00:25' },
+          { offset: -7, lot: 10, participant: 'PT-MITRA-LOGAM', time: '09:00:50' },
+          { offset: -8, lot: 15, participant: 'LP-GARUDA', time: '09:01:15' },
+          { offset: -10, lot: 15, participant: 'CLIENT-NUSANTARA', time: '09:01:30' },
+          { offset: -13, lot: 20, participant: 'PT-ARTHA-KOMODITI', time: '09:01:45' }
+        ]
+      },
+      IL6: {
+        name: 'IL-6 (Rule 2A — Single Unmatched = 0)',
+        bids: [
+          { offset: -1, lot: 10, participant: 'MM-ALPHA', time: '09:00:04' },
+          { offset: -3, lot: 5, participant: 'CLIENT-NUSANTARA', time: '09:00:15' },
+          { offset: -5, lot: 15, participant: 'LP-GARUDA', time: '09:00:31' },
+          { offset: -9, lot: 7, participant: 'PT-ARTHA-KOMODITI', time: '09:01:02' }
+        ],
+        offers: [
+          { offset: -4, lot: 10, participant: 'CLIENT-BULLION', time: '09:00:11' },
+          { offset: -7, lot: 10, participant: 'PT-MITRA-LOGAM', time: '09:00:29' },
+          { offset: -8, lot: 5, participant: 'MM-ALPHA', time: '09:00:44' },
+          { offset: -9, lot: 10, participant: 'LP-GARUDA', time: '09:01:12' },
+          { offset: -11, lot: 5, participant: 'CLIENT-NUSANTARA', time: '09:01:28' },
+          { offset: -13, lot: 10, participant: 'PT-ARTHA-KOMODITI', time: '09:01:40' }
+        ]
+      },
+      IL7: {
+        name: 'IL-7 (Rule 2B — Multiple Unmatched = 0 + IOP Proximity)',
+        bids: [
+          { offset: -1, lot: 10, participant: 'MM-ALPHA', time: '09:00:08' },
+          { offset: -3, lot: 5, participant: 'CLIENT-NUSANTARA', time: '09:00:19' },
+          { offset: -5, lot: 15, participant: 'LP-GARUDA', time: '09:00:37' },
+          { offset: -9, lot: 7, participant: 'PT-ARTHA-KOMODITI', time: '09:01:05' }
+        ],
+        offers: [
+          { offset: -4, lot: 10, participant: 'CLIENT-BULLION', time: '09:00:14' },
+          { offset: -6, lot: 5, participant: 'PT-MITRA-LOGAM', time: '09:00:33' },
+          { offset: -8, lot: 5, participant: 'MM-ALPHA', time: '09:00:52' },
+          { offset: -9, lot: 10, participant: 'LP-GARUDA', time: '09:01:18' },
+          { offset: -11, lot: 5, participant: 'CLIENT-NUSANTARA', time: '09:01:33' },
+          { offset: -13, lot: 10, participant: 'PT-ARTHA-KOMODITI', time: '09:01:49' }
+        ]
+      },
+      IL8: {
+        name: 'IL-8 (Rule 3A — All Unmatched Negative -> Lowest)',
+        bids: [
+          { offset: -1, lot: 10, participant: 'MM-ALPHA', time: '09:00:06' },
+          { offset: -3, lot: 5, participant: 'CLIENT-NUSANTARA', time: '09:00:22' },
+          { offset: -5, lot: 15, participant: 'LP-GARUDA', time: '09:00:40' },
+          { offset: -9, lot: 7, participant: 'PT-ARTHA-KOMODITI', time: '09:01:08' }
+        ],
+        offers: [
+          { offset: -4, lot: 10, participant: 'CLIENT-BULLION', time: '09:00:10' },
+          { offset: -6, lot: 5, participant: 'PT-MITRA-LOGAM', time: '09:00:27' },
+          { offset: -8, lot: 10, participant: 'MM-ALPHA', time: '09:00:48' },
+          { offset: -9, lot: 10, participant: 'LP-GARUDA', time: '09:01:14' },
+          { offset: -11, lot: 5, participant: 'CLIENT-NUSANTARA', time: '09:01:31' },
+          { offset: -13, lot: 10, participant: 'PT-ARTHA-KOMODITI', time: '09:01:46' }
+        ]
+      },
+      IL9: {
+        name: 'IL-9 (Rule 3B — All Unmatched Positive -> Highest)',
+        bids: [
+          { offset: -1, lot: 10, participant: 'MM-ALPHA', time: '09:00:05' },
+          { offset: -3, lot: 5, participant: 'CLIENT-NUSANTARA', time: '09:00:17' },
+          { offset: -5, lot: 15, participant: 'LP-GARUDA', time: '09:00:35' },
+          { offset: -6, lot: 10, participant: 'PT-MITRA-LOGAM', time: '09:00:51' },
+          { offset: -9, lot: 7, participant: 'PT-ARTHA-KOMODITI', time: '09:01:11' }
+        ],
+        offers: [
+          { offset: -4, lot: 10, participant: 'CLIENT-BULLION', time: '09:00:13' },
+          { offset: -8, lot: 10, participant: 'MM-ALPHA', time: '09:00:45' },
+          { offset: -9, lot: 10, participant: 'LP-GARUDA', time: '09:01:09' },
+          { offset: -11, lot: 5, participant: 'CLIENT-NUSANTARA', time: '09:01:26' },
+          { offset: -13, lot: 10, participant: 'PT-ARTHA-KOMODITI', time: '09:01:41' }
+        ]
+      },
+      IL10: {
+        name: 'IL-10 (Rule 3C — Mixed Neg & Pos -> Closest to IOP)',
+        bids: [
+          { offset: -3, lot: 21, participant: 'MM-ALPHA', time: '09:00:09' },
+          { offset: -5, lot: 12, participant: 'CLIENT-NUSANTARA', time: '09:00:24' },
+          { offset: -7, lot: 13, participant: 'LP-GARUDA', time: '09:00:43' },
+          { offset: -8, lot: 15, participant: 'PT-ARTHA-KOMODITI', time: '09:01:07' }
+        ],
+        offers: [
+          { offset: -7, lot: 10, participant: 'CLIENT-BULLION', time: '09:00:16' },
+          { offset: -10, lot: 4, participant: 'PT-MITRA-LOGAM', time: '09:00:39' },
+          { offset: -12, lot: 11, participant: 'MM-ALPHA', time: '09:00:58' },
+          { offset: -14, lot: 19, participant: 'LP-GARUDA', time: '09:01:21' },
+          { offset: -15, lot: 12, participant: 'CLIENT-NUSANTARA', time: '09:01:38' }
+        ]
+      }
+    };
+
+    // =========================================================================
+    // 3. STATE MANAGEMENT & FLOATING-POINT PRECISION HELPERS
+    // =========================================================================
+    const state = {
+      lang: localStorage.getItem('lx_lang') || 'id',
+      dark: localStorage.getItem('lx_theme') !== 'light',
+      fontSize: Number(localStorage.getItem('lx_font_size')) || 14,
+      fontFamily: localStorage.getItem('lx_font_family') || 'SANS',
+      activeContractKey: 'G10',
+      contract: { ...CONTRACT_SPECS.G10 },
+      activeScenario: 'IL5',
+      orderSide: 'BID',
+      allocFilter: 'ALL', // 'ALL' | 'MATCHED' | 'UNMATCHED'
+      orders: [], // { id, seq, time, participant, side: 'BID'|'OFFER', price, lot }
+      orderSeqCounter: 1,
+      roundNumber: 1,
+      intervalSeconds: 300, // Default 5 minutes
+      remainingSeconds: 300,
+      timerRunning: false,
+      timerSpeed: 1,
+      autoFlow: false,
+      roundClosed: false,
+      history: []
+    };
+
+    let timerHandle = null;
+    const $ = (id) => document.getElementById(id);
+    const t = (key) => (I18N[state.lang] && I18N[state.lang][key]) || I18N.id[key] || key;
+
+    function getTickDecimals(tickSize) {
+      const s = String(tickSize);
+      if (s.includes('e-')) {
+        return parseInt(s.split('e-')[1], 10) || 4;
+      }
+      const parts = s.split('.');
+      return parts[1] ? Math.min(6, parts[1].length) : 0;
+    }
+
+    function roundToTick(val, tickSize) {
+      const tick = Math.max(0.000001, Number(tickSize) || 1);
+      const dec = getTickDecimals(tick);
+      const snapped = Math.round(val / tick) * tick;
+      return Number(snapped.toFixed(dec));
+    }
+
+    function fmtPrice(val) {
+      if (val === null || val === undefined || Number.isNaN(Number(val))) return '—';
+      const dec = getTickDecimals(state.contract.tickSize);
+      return Number(val).toLocaleString('en-US', {
+        minimumFractionDigits: dec,
+        maximumFractionDigits: dec
+      });
+    }
+
+    function fmtNum(val) {
+      return Number(val || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+    }
+
+    function fmtCurrency(val) {
+      const unit = String(state.contract.unit || '').toUpperCase();
+      const prefix = unit.startsWith('IDR') ? 'Rp ' : '$';
+      return prefix + Number(val || 0).toLocaleString('en-US', {
+        minimumFractionDigits: prefix === 'Rp ' ? 0 : 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function showToast(msg, type = 'info') {
+      const box = $('toast-container');
+      const div = document.createElement('div');
+      const cls = type === 'success'
+        ? 'border-emerald-500 bg-[#151C2C] text-slate-100'
+        : type === 'error'
+        ? 'border-rose-500 bg-rose-950 text-rose-100'
+        : 'border-amber-500 bg-[#151C2C] text-slate-100';
+      div.className = `pointer-events-auto px-4 py-3 rounded-xl border-l-4 shadow-xl text-xs font-bold ${cls}`;
+      div.textContent = msg;
+      box.appendChild(div);
+      setTimeout(() => div.remove(), 3200);
+    }
+
+    // =========================================================================
+    // 4. DOM PRICE LADDER & ACM 3-RULE AUCTION ENGINE + POSITION ALLOCATION
+    // =========================================================================
+    function generateDomPriceLevels() {
+      const tick = Math.max(0.000001, Number(state.contract.tickSize) || 1);
+      const iop = roundToTick(Number(state.contract.iop) || 100, tick);
+      const dec = getTickDecimals(tick);
+
+      // Build ladder covering +2 ticks above IOP down to -14 ticks below IOP, plus any custom order prices
+      let maxOffset = 2;
+      let minOffset = -14;
+
+      state.orders.forEach(o => {
+        const diffTicks = Math.round((o.price - iop) / tick);
+        if (diffTicks > maxOffset) maxOffset = Math.min(25, diffTicks + 1);
+        if (diffTicks < minOffset) minOffset = Math.max(-25, diffTicks - 1);
+      });
+
+      const levels = [];
+      for (let k = maxOffset; k >= minOffset; k--) {
+        const p = Number((iop + k * tick).toFixed(dec));
+        levels.push(p);
+      }
+      return levels;
+    }
+
+    function runAuctionAndAllocate() {
+      const prices = generateDomPriceLevels(); // High to Low
+      const tick = Math.max(0.000001, Number(state.contract.tickSize) || 1);
+      const dec = getTickDecimals(tick);
+      const iop = roundToTick(Number(state.contract.iop) || 0, tick);
+      const contractSize = Math.max(0.0001, Number(state.contract.contractSize) || 1);
+
+      const bidMap = {};
+      const offerMap = {};
+      prices.forEach(p => {
+        const key = p.toFixed(dec);
+        bidMap[key] = 0;
+        offerMap[key] = 0;
+      });
+
+      // Aggregate individual participant orders into DOM price levels
+      state.orders.forEach(ord => {
+        const snapped = roundToTick(ord.price, tick);
+        const key = snapped.toFixed(dec);
+        if (ord.side === 'BID' && Object.prototype.hasOwnProperty.call(bidMap, key)) {
+          bidMap[key] += Number(ord.lot) || 0;
+        } else if (ord.side === 'OFFER' && Object.prototype.hasOwnProperty.call(offerMap, key)) {
+          offerMap[key] += Number(ord.lot) || 0;
+        }
+      });
+
+      // Step 1: Cumulative Bid (High -> Low)
+      let cumB = 0;
+      const cumBidMap = {};
+      for (let i = 0; i < prices.length; i++) {
+        const key = prices[i].toFixed(dec);
+        cumB += bidMap[key];
+        cumBidMap[key] = cumB;
+      }
+
+      // Step 2: Cumulative Offer (Low -> High)
+      let cumO = 0;
+      const cumOfferMap = {};
+      for (let i = prices.length - 1; i >= 0; i--) {
+        const key = prices[i].toFixed(dec);
+        cumO += offerMap[key];
+        cumOfferMap[key] = cumO;
+      }
+
+      // Step 3 & 4: Matched & Unmatched Lots per Price
+      const domRows = prices.map(p => {
+        const key = p.toFixed(dec);
+        const bid = bidMap[key];
+        const offer = offerMap[key];
+        const cumBid = cumBidMap[key];
+        const cumOffer = cumOfferMap[key];
+        const matched = Math.min(cumBid, cumOffer);
+        const unmatched = cumBid - cumOffer;
+        const notional = p * contractSize * matched;
+        return {
+          price: p,
+          key,
+          bid,
+          cumBid,
+          offer,
+          cumOffer,
+          matched,
+          unmatched,
+          notional,
+          isIop: Math.abs(p - iop) < tick / 2,
+          isCandidate: false,
+          isWinner: false
+        };
+      });
+
+      const maxMatched = domRows.reduce((m, r) => Math.max(m, r.matched), 0);
+
+      let hasMatch = false;
+      let auctionPrice = null;
+      let matchedLot = 0;
+      let unmatchedLot = 0;
+      let ruleCode = 'NO_MATCH';
+      let ruleBadge = state.lang === 'id' ? 'BELUM ADA MATCH' : 'NO MATCHED LOT';
+      let zeroCount = 0;
+      let explanation = state.lang === 'id'
+        ? 'Belum ada irisan antara Cumulative Bid dan Cumulative Offer (Matched Lot = 0). Tambahkan Bid ≥ Offer untuk membentuk Auction Price.'
+        : 'No intersection between Cumulative Bid and Cumulative Offer (Matched Lot = 0). Submit Bids >= Offers to establish Auction Price.';
+
+      if (maxMatched > 0) {
+        hasMatch = true;
+        const r1Candidates = domRows.filter(r => r.matched === maxMatched);
+        r1Candidates.forEach(r => { r.isCandidate = true; });
+        const zeroCandidates = r1Candidates.filter(r => r.unmatched === 0);
+        zeroCount = zeroCandidates.length;
+
+        let winner = null;
+
+        if (r1Candidates.length === 1) {
+          // RULE 1: Single Biggest Matched Lot
+          winner = r1Candidates[0];
+          ruleCode = 'RULE_1';
+          ruleBadge = 'RULE 1 • MATCHED-LOT BIGGEST';
+          explanation = state.lang === 'id'
+            ? `Rule 1 terpenuhi: Hanya 1 harga (${fmtPrice(winner.price)}) memiliki Matched Lot terbesar (${fmtNum(winner.matched)} Lot, Unmatched: ${winner.unmatched}). Auction Price = ${fmtPrice(winner.price)}.`
+            : `Rule 1 satisfied: Only 1 price (${fmtPrice(winner.price)}) has the biggest Matched Lot (${fmtNum(winner.matched)} Lots, Unmatched: ${winner.unmatched}). Auction Price = ${fmtPrice(winner.price)}.`;
+        } else if (zeroCandidates.length === 1) {
+          // RULE 2A: Single Unmatched = 0
+          winner = zeroCandidates[0];
+          ruleCode = 'RULE_2';
+          ruleBadge = 'RULE 2A • SINGLE UNMATCHED = 0';
+          explanation = state.lang === 'id'
+            ? `Rule 1 seri (${r1Candidates.length} harga pada ${fmtNum(maxMatched)} Lot). Rule 2A: Hanya 1 harga (${fmtPrice(winner.price)}) dengan Unmatched Lot = 0. Auction Price = ${fmtPrice(winner.price)}.`
+            : `Rule 1 tied (${r1Candidates.length} prices at ${fmtNum(maxMatched)} Lots). Rule 2A: Only 1 price (${fmtPrice(winner.price)}) has Unmatched Lot = 0. Auction Price = ${fmtPrice(winner.price)}.`;
+        } else if (zeroCandidates.length > 1) {
+          // RULE 2B: Multiple Unmatched = 0 -> Closest to IOP
+          winner = [...zeroCandidates].sort((a, b) => {
+            const dA = Math.abs(a.price - iop);
+            const dB = Math.abs(b.price - iop);
+            if (Math.abs(dA - dB) > tick / 10) return dA - dB;
+            return b.price - a.price;
+          })[0];
+          ruleCode = 'RULE_2';
+          ruleBadge = 'RULE 2B • MULTI ZERO + IOP';
+          explanation = state.lang === 'id'
+            ? `Rule 2B: Terdapat ${zeroCandidates.length} harga dengan Unmatched = 0 (${zeroCandidates.map(c => fmtPrice(c.price)).join(', ')}). Dipilih yang terdekat dengan IOP (${fmtPrice(iop)}) = ${fmtPrice(winner.price)}.`
+            : `Rule 2B: ${zeroCandidates.length} prices have Unmatched = 0 (${zeroCandidates.map(c => fmtPrice(c.price)).join(', ')}). Selected closest to IOP (${fmtPrice(iop)}) = ${fmtPrice(winner.price)}.`;
+        } else {
+          // RULE 3: Market Pressure
+          const allNeg = r1Candidates.every(r => r.unmatched < 0);
+          const allPos = r1Candidates.every(r => r.unmatched > 0);
+          if (allNeg) {
+            winner = [...r1Candidates].sort((a, b) => a.price - b.price)[0];
+            ruleCode = 'RULE_3';
+            ruleBadge = 'RULE 3A • ALL NEGATIVE → LOWEST';
+            explanation = state.lang === 'id'
+              ? `Rule 3A: Semua kandidat (${r1Candidates.map(c => fmtPrice(c.price)).join(', ')}) memiliki Unmatched Negatif (Offer > Bid). Dipilih harga terendah = ${fmtPrice(winner.price)}.`
+              : `Rule 3A: All candidates (${r1Candidates.map(c => fmtPrice(c.price)).join(', ')}) have Negative Unmatched (Offer > Bid). Selected lowest price = ${fmtPrice(winner.price)}.`;
+          } else if (allPos) {
+            winner = [...r1Candidates].sort((a, b) => b.price - a.price)[0];
+            ruleCode = 'RULE_3';
+            ruleBadge = 'RULE 3B • ALL POSITIVE → HIGHEST';
+            explanation = state.lang === 'id'
+              ? `Rule 3B: Semua kandidat (${r1Candidates.map(c => fmtPrice(c.price)).join(', ')}) memiliki Unmatched Positif (Bid > Offer). Dipilih harga tertinggi = ${fmtPrice(winner.price)}.`
+              : `Rule 3B: All candidates (${r1Candidates.map(c => fmtPrice(c.price)).join(', ')}) have Positive Unmatched (Bid > Offer). Selected highest price = ${fmtPrice(winner.price)}.`;
+          } else {
+            winner = [...r1Candidates].sort((a, b) => {
+              const dA = Math.abs(a.price - iop);
+              const dB = Math.abs(b.price - iop);
+              if (Math.abs(dA - dB) > tick / 10) return dA - dB;
+              return b.price - a.price;
+            })[0];
+            ruleCode = 'RULE_3';
+            ruleBadge = 'RULE 3C • MIXED PRESSURE + IOP';
+            explanation = state.lang === 'id'
+              ? `Rule 3C: Unmatched Negatif & Positif berdampingan (${r1Candidates.map(c => `${fmtPrice(c.price)} [${c.unmatched}]`).join(', ')}). Dipilih harga terdekat dengan IOP (${fmtPrice(iop)}) = ${fmtPrice(winner.price)}.`
+              : `Rule 3C: Negative & Positive Unmatched side-by-side (${r1Candidates.map(c => `${fmtPrice(c.price)} [${c.unmatched}]`).join(', ')}). Selected closest to IOP (${fmtPrice(iop)}) = ${fmtPrice(winner.price)}.`;
+          }
+        }
+
+        winner.isWinner = true;
+        auctionPrice = winner.price;
+        matchedLot = winner.matched;
+        unmatchedLot = winner.unmatched;
+      }
+
+      // =====================================================================
+      // PRICE-TIME PRIORITY PARTICIPANT POSITION ALLOCATION
+      // =====================================================================
+      const allocations = state.orders.map(o => ({
+        ...o,
+        matchedLots: 0,
+        unmatchedLots: o.lot,
+        notionalValue: 0,
+        status: 'UNMATCHED'
+      }));
+
+      if (hasMatch && auctionPrice !== null && matchedLot > 0) {
+        // 1. Allocate BIDs (Long Positions): Highest Price first, then earliest seq/time
+        let remainingBidFill = matchedLot;
+        const eligibleBids = allocations
+          .filter(a => a.side === 'BID' && a.price >= auctionPrice - tick / 10)
+          .sort((a, b) => {
+            if (Math.abs(b.price - a.price) > tick / 10) return b.price - a.price;
+            return a.seq - b.seq;
+          });
+
+        eligibleBids.forEach(item => {
+          if (remainingBidFill <= 0) return;
+          const fill = Math.min(item.lot, remainingBidFill);
+          item.matchedLots = fill;
+          item.unmatchedLots = item.lot - fill;
+          item.notionalValue = auctionPrice * contractSize * fill;
+          item.status = fill === item.lot ? 'FULL_MATCH' : 'PARTIAL_MATCH';
+          remainingBidFill -= fill;
+        });
+
+        // 2. Allocate OFFERs (Short Positions): Lowest Price first, then earliest seq/time
+        let remainingOfferFill = matchedLot;
+        const eligibleOffers = allocations
+          .filter(a => a.side === 'OFFER' && a.price <= auctionPrice + tick / 10)
+          .sort((a, b) => {
+            if (Math.abs(a.price - b.price) > tick / 10) return a.price - b.price;
+            return a.seq - b.seq;
+          });
+
+        eligibleOffers.forEach(item => {
+          if (remainingOfferFill <= 0) return;
+          const fill = Math.min(item.lot, remainingOfferFill);
+          item.matchedLots = fill;
+          item.unmatchedLots = item.lot - fill;
+          item.notionalValue = auctionPrice * contractSize * fill;
+          item.status = fill === item.lot ? 'FULL_MATCH' : 'PARTIAL_MATCH';
+          remainingOfferFill -= fill;
+        });
+      }
+
+      return {
+        domRows,
+        hasMatch,
+        auctionPrice,
+        matchedLot,
+        unmatchedLot,
+        totalNotional: hasMatch && auctionPrice !== null ? auctionPrice * contractSize * matchedLot : 0,
+        ruleCode,
+        ruleBadge,
+        maxMatched,
+        zeroCount,
+        explanation,
+        allocations
+      };
+    }
+
+    // =========================================================================
+    // 5. CONTRACT SPECIFICATION & SCENARIO LOADING
+    // =========================================================================
+    function applyContractPreset(key, reloadScenario = true) {
+      const spec = CONTRACT_SPECS[key] || CONTRACT_SPECS.G10;
+      state.activeContractKey = key;
+      state.contract = { ...spec };
+
+      $('cfg-code').value = spec.code;
+      $('cfg-name').value = spec.name;
+      $('cfg-tick').value = spec.tickSize;
+      $('cfg-size').value = spec.contractSize;
+      $('cfg-unit').value = spec.unit;
+      $('cfg-iop').value = spec.iop;
+
+      document.querySelectorAll('.contract-preset-btn').forEach(btn => {
+        const active = btn.getAttribute('data-contract') === key;
+        btn.className = active
+          ? 'contract-preset-btn px-3 py-2 rounded-xl border-2 border-amber-500 bg-amber-500/15 text-amber-500 font-mono font-extrabold cursor-pointer transition'
+          : 'contract-preset-btn px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 font-mono font-extrabold cursor-pointer transition';
+      });
+
+      if (reloadScenario) {
+        loadScenario(state.activeScenario === 'CLEAR' ? 'IL5' : state.activeScenario, false);
+      } else {
+        renderAll();
+      }
+    }
+
+    function loadScenario(scenarioKey, notify = true) {
+      state.activeScenario = scenarioKey;
+      const tick = Math.max(0.000001, Number(state.contract.tickSize) || 1);
+      const iop = roundToTick(Number(state.contract.iop) || 100, tick);
+
+      document.querySelectorAll('.scenario-btn').forEach(btn => {
+        const active = btn.getAttribute('data-scenario') === scenarioKey;
+        if (scenarioKey === 'CLEAR' && btn.getAttribute('data-scenario') === 'CLEAR') return;
+        btn.className = active
+          ? 'scenario-btn px-2.5 py-1.5 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/40 font-mono font-bold cursor-pointer'
+          : btn.getAttribute('data-scenario') === 'CLEAR'
+          ? 'scenario-btn px-2.5 py-1.5 rounded-lg bg-rose-500/10 text-rose-500 border border-rose-500/30 font-mono font-bold cursor-pointer'
+          : 'scenario-btn px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#0B0F17] hover:border-amber-500/40 border border-slate-200 dark:border-slate-700 font-mono font-bold cursor-pointer';
+      });
+
+      if (scenarioKey === 'CLEAR') {
+        state.orders = [];
+        state.orderSeqCounter = 1;
+        renderAll();
+        if (notify) showToast(state.lang === 'id' ? 'Order book dikosongkan.' : 'Order book cleared.');
+        return;
+      }
+
+      const tpl = SCENARIO_OFFSETS[scenarioKey] || SCENARIO_OFFSETS.IL5;
+      const newOrders = [];
+      let seq = 1;
+
+      tpl.bids.forEach(b => {
+        const price = roundToTick(iop + b.offset * tick, tick);
+        newOrders.push({
+          id: `LX-${String(seq).padStart(3, '0')}`,
+          seq: seq++,
+          time: b.time,
+          participant: b.participant,
+          side: 'BID',
+          price,
+          lot: b.lot
+        });
+      });
+
+      tpl.offers.forEach(o => {
+        const price = roundToTick(iop + o.offset * tick, tick);
+        newOrders.push({
+          id: `LX-${String(seq).padStart(3, '0')}`,
+          seq: seq++,
+          time: o.time,
+          participant: o.participant,
+          side: 'OFFER',
+          price,
+          lot: o.lot
+        });
+      });
+
+      state.orders = newOrders;
+      state.orderSeqCounter = seq;
+      renderAll();
+      if (notify) showToast(`${tpl.name} loaded (${state.contract.code}).`);
+    }
+
+    function setDomInlineLot(price, side, newLot) {
+      const tick = Math.max(0.000001, Number(state.contract.tickSize) || 1);
+      const snappedPrice = roundToTick(price, tick);
+      const cleanLot = Math.max(0, Math.round(Number(newLot) || 0));
+
+      state.orders = state.orders.filter(o => !(Math.abs(o.price - snappedPrice) < tick / 10 && o.side === side));
+      if (cleanLot > 0) {
+        const seq = state.orderSeqCounter++;
+        state.orders.push({
+          id: `LX-${String(seq).padStart(3, '0')}`,
+          seq,
+          time: new Date().toTimeString().slice(0, 8),
+          participant: side === 'BID' ? 'DOM-DESK-BUY' : 'DOM-DESK-SELL',
+          side,
+          price: snappedPrice,
+          lot: cleanLot
+        });
+      }
+      renderAll();
+    }
+
+    // =========================================================================
+    // 6. 5-MINUTE AUCTION TIMER & ROUND LIFECYCLE
+    // =========================================================================
+    function formatCountdown(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const mm = String(Math.floor(s / 60)).padStart(2, '0');
+      const ss = String(s % 60).padStart(2, '0');
+      return `${mm}:${ss}`;
+    }
+
+    function executeAuctionSession(manual = false) {
+      const res = runAuctionAndAllocate();
+      state.roundClosed = true;
+      state.history.unshift({
+        round: state.roundNumber,
+        contract: state.contract.code,
+        iop: fmtPrice(state.contract.iop),
+        auctionPrice: res.hasMatch ? fmtPrice(res.auctionPrice) : '—',
+        matchedLot: res.matchedLot,
+        rule: res.ruleBadge
+      });
+      renderHistory();
+      updateClockUI();
+      showToast(
+        res.hasMatch
+          ? (state.lang === 'id'
+              ? `Sesi #${state.roundNumber} Selesai! Auction Price: ${fmtPrice(res.auctionPrice)} (${fmtNum(res.matchedLot)} Lot)`
+              : `Round #${state.roundNumber} Cleared! Auction Price: ${fmtPrice(res.auctionPrice)} (${fmtNum(res.matchedLot)} Lots)`)
+          : (state.lang === 'id'
+              ? `Sesi #${state.roundNumber} Selesai (0 Lot Matched).`
+              : `Round #${state.roundNumber} Closed (0 Lots Matched).`),
+        res.hasMatch ? 'success' : 'info'
+      );
+      if (!manual) stopTimer();
+    }
+
+    function tickClock() {
+      if (!state.timerRunning) return;
+      state.remainingSeconds -= state.timerSpeed;
+
+      if (state.autoFlow && state.remainingSeconds > Math.min(30, state.intervalSeconds * 0.2)) {
+        if (Math.random() < 0.45) injectRandomOrder();
+      }
+
+      if (state.remainingSeconds <= 0) {
+        state.remainingSeconds = 0;
+        updateClockUI();
+        if (!state.roundClosed) executeAuctionSession(false);
+        return;
+      }
+      updateClockUI();
+    }
+
+    function startTimer() {
+      if (state.timerRunning) return;
+      if (state.remainingSeconds <= 0) {
+        state.remainingSeconds = state.intervalSeconds;
+        state.roundClosed = false;
+      }
+      state.timerRunning = true;
+      timerHandle = setInterval(tickClock, 1000);
+      updateClockUI();
+    }
+
+    function stopTimer() {
+      state.timerRunning = false;
+      if (timerHandle) {
+        clearInterval(timerHandle);
+        timerHandle = null;
+      }
+      updateClockUI();
+    }
+
+    function startNextRound() {
+      stopTimer();
+      const res = runAuctionAndAllocate();
+      if (res.hasMatch && res.auctionPrice !== null) {
+        // Update IOP to previous Auction Price and carry forward unmatched remainders
+        state.contract.iop = res.auctionPrice;
+        $('cfg-iop').value = res.auctionPrice;
+
+        const nextOrders = [];
+        res.allocations.forEach(a => {
+          if (a.unmatchedLots > 0) {
+            nextOrders.push({
+              id: a.id,
+              seq: a.seq,
+              time: a.time,
+              participant: a.participant,
+              side: a.side,
+              price: a.price,
+              lot: a.unmatchedLots
+            });
+          }
+        });
+        state.orders = nextOrders;
+      }
+
+      state.roundNumber += 1;
+      state.remainingSeconds = state.intervalSeconds;
+      state.roundClosed = false;
+      renderAll();
+      showToast(
+        state.lang === 'id'
+          ? `Sesi #${state.roundNumber} dimulai (IOP baru: ${fmtPrice(state.contract.iop)}).`
+          : `Round #${state.roundNumber} started (New IOP: ${fmtPrice(state.contract.iop)}).`
+      );
+    }
+
+    function injectRandomOrder() {
+      const prices = generateDomPriceLevels();
+      if (!prices.length) return;
+      const members = ['MM-ALPHA', 'LP-GARUDA', 'CLIENT-NUSANTARA', 'CLIENT-BULLION', 'PT-ARTHA-KOMODITI', 'PT-MITRA-LOGAM'];
+      const side = Math.random() > 0.5 ? 'BID' : 'OFFER';
+      const price = prices[Math.floor(Math.random() * prices.length)];
+      const lot = (Math.floor(Math.random() * 8) + 1) * 5;
+      const seq = state.orderSeqCounter++;
+      state.orders.push({
+        id: `LX-${String(seq).padStart(3, '0')}`,
+        seq,
+        time: new Date().toTimeString().slice(0, 8),
+        participant: members[Math.floor(Math.random() * members.length)],
+        side,
+        price,
+        lot
+      });
+      renderAll();
+    }
+
+    function updateClockUI() {
+      $('session-countdown').textContent = formatCountdown(state.remainingSeconds);
+      const mins = Math.round(state.intervalSeconds / 60);
+      $('session-sub-clock').textContent = state.lang === 'id'
+        ? `Sesi #${state.roundNumber} • Siklus ${mins}m`
+        : `Round #${state.roundNumber} • ${mins}m Cycle`;
+      $('round-badge').textContent = state.lang === 'id' ? `Sesi #${state.roundNumber}` : `Round #${state.roundNumber}`;
+
+      const pct = state.intervalSeconds > 0 ? Math.max(0, Math.min(100, (state.remainingSeconds / state.intervalSeconds) * 100)) : 0;
+      $('session-progress-bar').style.width = `${pct}%`;
+
+      const freezeSec = Math.min(60, Math.floor(state.intervalSeconds * 0.2));
+      const badge = $('phase-badge');
+      const desc = $('phase-description');
+
+      if (state.roundClosed || state.remainingSeconds === 0) {
+        badge.className = 'px-2.5 py-1 rounded-lg font-mono text-xs font-extrabold uppercase bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/40';
+        badge.textContent = '★ AUCTION CLEARED / CLOSED';
+        desc.textContent = state.lang === 'id'
+          ? 'Sesi lelang selesai. Harga tunggal & alokasi posisi peserta telah dikunci. Klik Next Round untuk membuka sesi 5 menit berikutnya.'
+          : 'Auction session closed. Single clearing price & participant positions locked. Click Next Round for the next 5-minute window.';
+      } else if (state.remainingSeconds <= freezeSec) {
+        badge.className = 'px-2.5 py-1 rounded-lg font-mono text-xs font-extrabold uppercase bg-rose-500/20 text-rose-500 border border-rose-500/40 animate-pulse';
+        badge.textContent = '▲ PRE-CLOSE / PRICE DISCOVERY';
+        desc.textContent = state.lang === 'id'
+          ? 'Fase Pre-Close (60 detik terakhir). Algoritma siap mengeksekusi penetapan harga lelang saat countdown 00:00.'
+          : 'Pre-Close window (final 60s). Algorithm will lock clearing price when countdown hits 00:00.';
+      } else {
+        badge.className = 'px-2.5 py-1 rounded-lg font-mono text-xs font-extrabold uppercase bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/40';
+        badge.textContent = state.timerRunning ? '● OPEN CALL (LIVE)' : '◐ OPEN CALL (STANDBY)';
+        desc.textContent = state.lang === 'id'
+          ? 'Peserta memasukkan Bid & Offer ke buku pesanan. Pada 60 detik terakhir masuk fase Pre-Close sebelum eksekusi harga tunggal lelang.'
+          : 'Participants submit Bids & Offers into the order book. Final 60s enters Pre-Close before single-price auction execution.';
+      }
+
+      $('timer-btn-icon').textContent = state.timerRunning ? '⏸' : '▶';
+      $('i18n-btn-start').textContent = state.timerRunning ? t('btnPause') : t('btnStart');
+    }
+
+    // =========================================================================
+    // 7. RENDERING DOM, ALLOCATION TABLE, CHART & FLOWCHART
+    // =========================================================================
+    function renderDomTable(res) {
+      $('header-contract-pill').textContent = `${state.contract.code} • ${state.contract.name}`;
+      $('dom-spec-badge').textContent = `Tick: ${state.contract.tickSize} | Size: ${state.contract.contractSize} ${state.contract.unit}`;
+      $('dom-iop-pill').textContent = fmtPrice(state.contract.iop);
+      $('dom-unit-header').textContent = `(${state.contract.unit})`;
+
+      // Sync Order Entry Price Dropdown
+      const sel = $('input-order-price');
+      const prevPrice = sel.value;
+      sel.innerHTML = res.domRows.map(r => `<option value="${r.key}" ${r.key === prevPrice ? 'selected' : ''}>${fmtPrice(r.price)}${r.isIop ? ' (IOP)' : ''}</option>`).join('');
+      if (!prevPrice && res.domRows.length) {
+        const iopRow = res.domRows.find(r => r.isIop) || res.domRows[Math.floor(res.domRows.length / 2)];
+        sel.value = iopRow.key;
+      }
+
+      $('dom-tbody').innerHTML = res.domRows.map(r => {
+        const rowBg = r.isWinner
+          ? 'bg-amber-500/20 dark:bg-amber-500/20 font-bold'
+          : r.isIop
+          ? 'bg-sky-500/10 dark:bg-sky-500/10'
+          : r.isCandidate
+          ? 'bg-emerald-500/[0.04]'
+          : 'hover:bg-slate-50 dark:hover:bg-slate-800/40';
+
+        const unmClass = r.unmatched < 0
+          ? 'text-rose-500'
+          : r.unmatched > 0
+          ? 'text-emerald-500'
+          : 'text-sky-500 font-extrabold';
+
+        let badge = '';
+        if (r.isWinner) {
+          badge = `<span class="px-2 py-0.5 rounded bg-amber-500 text-slate-950 text-[10px] font-extrabold">★ AUCTION PRICE</span>`;
+        } else if (r.isCandidate) {
+          badge = `<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-500 text-[10px] font-bold">MAX MATCH</span>`;
+        } else if (r.isIop) {
+          badge = `<span class="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-500 text-[10px] font-bold">IOP REF</span>`;
+        }
+
+        return `
+          <tr class="${rowBg} transition">
+            <td class="py-2 px-2.5 text-right font-bold text-emerald-600 dark:text-emerald-400">${fmtNum(r.cumBid)}</td>
+            <td class="py-1.5 px-2 text-center">
+              <input type="number" min="0" data-dom-side="BID" data-dom-price="${r.key}" value="${r.bid || ''}" placeholder="0"
+                class="w-16 text-center rounded-lg bg-emerald-500/10 border border-emerald-500/30 focus:border-emerald-500 focus:outline-none py-1 font-bold text-emerald-700 dark:text-emerald-300" />
+            </td>
+            <td class="py-2 px-3 text-center font-extrabold bg-slate-100/70 dark:bg-slate-800/50 ${r.isWinner ? 'text-amber-600 dark:text-amber-300' : ''}">
+              ${fmtPrice(r.price)}
+              ${r.isIop ? '<span class="ml-1 px-1 rounded bg-sky-500/20 text-sky-500 text-[9px]">IOP</span>' : ''}
+            </td>
+            <td class="py-1.5 px-2 text-center">
+              <input type="number" min="0" data-dom-side="OFFER" data-dom-price="${r.key}" value="${r.offer || ''}" placeholder="0"
+                class="w-16 text-center rounded-lg bg-rose-500/10 border border-rose-500/30 focus:border-rose-500 focus:outline-none py-1 font-bold text-rose-700 dark:text-rose-300" />
+            </td>
+            <td class="py-2 px-2.5 text-left font-bold text-rose-600 dark:text-rose-400">${fmtNum(r.cumOffer)}</td>
+            <td class="py-2 px-2.5 text-right font-extrabold ${r.matched > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400'}">${fmtNum(r.matched)}</td>
+            <td class="py-2 px-2.5 text-right font-bold ${unmClass}">${fmtNum(r.unmatched)}</td>
+            <td class="py-2 px-2.5 text-right text-[11px] text-slate-500 dark:text-slate-400">${r.matched > 0 ? fmtCurrency(r.notional) : '—'}</td>
+            <td class="py-2 px-2.5 text-center whitespace-nowrap">${badge}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderResultAndFlowchart(res) {
+      $('res-auction-price').textContent = res.hasMatch ? fmtPrice(res.auctionPrice) : '—';
+      if (res.hasMatch && res.auctionPrice !== null) {
+        const diff = res.auctionPrice - Number(state.contract.iop || 0);
+        const sign = diff > 0 ? '+' : '';
+        $('res-iop-diff').textContent = `vs IOP (${fmtPrice(state.contract.iop)}): ${sign}${fmtPrice(diff)}`;
+      } else {
+        $('res-iop-diff').textContent = `IOP: ${fmtPrice(state.contract.iop)}`;
+      }
+
+      $('res-matched-lot').textContent = `${fmtNum(res.matchedLot)} Lot`;
+      $('res-notional-val').textContent = `Notional: ${fmtCurrency(res.totalNotional)}`;
+      $('res-rule-badge').textContent = res.ruleBadge;
+      $('res-explanation').textContent = res.explanation;
+
+      const setNode = (id, active) => {
+        const el = $(id);
+        if (!el) return;
+        el.className = active
+          ? 'p-2.5 rounded-xl border-2 border-emerald-500 bg-emerald-500/10 transition'
+          : 'p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 opacity-65 transition';
+      };
+      setNode('flow-node-r1', res.hasMatch);
+      setNode('flow-node-r2', res.ruleCode === 'RULE_2' || res.ruleCode === 'RULE_3');
+      setNode('flow-node-r3', res.ruleCode === 'RULE_3');
+
+      $('flow-r1-stat').textContent = `Max: ${fmtNum(res.maxMatched)} Lot`;
+      $('flow-r2-stat').textContent = `Zero: ${res.zeroCount}`;
+      $('flow-r3-stat').textContent = res.ruleCode === 'RULE_3' ? res.ruleBadge.split('•')[0].trim() : 'Standby';
+    }
+
+    function renderAllocationTable(res) {
+      let rows = res.allocations;
+      if (state.allocFilter === 'MATCHED') {
+        rows = rows.filter(r => r.matchedLots > 0);
+      } else if (state.allocFilter === 'UNMATCHED') {
+        rows = rows.filter(r => r.matchedLots === 0);
+      }
+
+      let totalLongMatched = 0;
+      let totalShortMatched = 0;
+      let totalOrderLots = 0;
+      let totalMatchedLots = 0;
+      let totalUnmatchedLots = 0;
+      let totalNotional = 0;
+
+      res.allocations.forEach(r => {
+        totalOrderLots += r.lot;
+        totalMatchedLots += r.matchedLots;
+        totalUnmatchedLots += r.unmatchedLots;
+        totalNotional += r.notionalValue;
+        if (r.side === 'BID') totalLongMatched += r.matchedLots;
+        if (r.side === 'OFFER') totalShortMatched += r.matchedLots;
+      });
+
+      $('alloc-summary-pill').textContent = `Long: ${fmtNum(totalLongMatched)} Lot | Short: ${fmtNum(totalShortMatched)} Lot`;
+
+      if (!rows.length) {
+        $('allocation-tbody').innerHTML = `
+          <tr>
+            <td colspan="12" class="py-8 text-center font-sans text-slate-400">
+              ${state.lang === 'id' ? 'Tidak ada data order pada filter ini.' : 'No orders match this allocation filter.'}
+            </td>
+          </tr>
+        `;
+      } else {
+        $('allocation-tbody').innerHTML = rows.map(r => {
+          const isMatched = r.matchedLots > 0;
+          const rowCls = isMatched
+            ? 'bg-emerald-500/[0.04] hover:bg-emerald-500/[0.08]'
+            : 'opacity-75 hover:bg-slate-50 dark:hover:bg-slate-800/40';
+
+          const statusBadge = r.status === 'FULL_MATCH'
+            ? `<span class="px-2 py-0.5 rounded bg-emerald-500 text-slate-950 text-[10px] font-extrabold">FULL MATCH</span>`
+            : r.status === 'PARTIAL_MATCH'
+            ? `<span class="px-2 py-0.5 rounded bg-amber-500 text-slate-950 text-[10px] font-extrabold">PARTIAL (${r.matchedLots}/${r.lot})</span>`
+            : `<span class="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-500 text-[10px] font-bold">UNMATCHED</span>`;
+
+          const sideBadge = r.side === 'BID'
+            ? `<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-extrabold text-[10px]">LONG (BID)</span>`
+            : `<span class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-600 dark:text-rose-400 font-extrabold text-[10px]">SHORT (OFFER)</span>`;
+
+          return `
+            <tr class="${rowCls} transition">
+              <td class="py-2.5 px-3 font-bold text-amber-600 dark:text-amber-400 whitespace-nowrap">${r.id}</td>
+              <td class="py-2.5 px-3 whitespace-nowrap">${r.time}</td>
+              <td class="py-2.5 px-3 font-extrabold whitespace-nowrap">${r.participant}</td>
+              <td class="py-2.5 px-3 whitespace-nowrap">${sideBadge}</td>
+              <td class="py-2.5 px-3 text-right whitespace-nowrap">${fmtPrice(r.price)}</td>
+              <td class="py-2.5 px-3 text-right font-bold whitespace-nowrap">${isMatched ? fmtPrice(res.auctionPrice) : '—'}</td>
+              <td class="py-2.5 px-3 text-right whitespace-nowrap">${fmtNum(r.lot)}</td>
+              <td class="py-2.5 px-3 text-right font-extrabold whitespace-nowrap ${isMatched ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}">${fmtNum(r.matchedLots)}</td>
+              <td class="py-2.5 px-3 text-right whitespace-nowrap text-slate-500">${fmtNum(r.unmatchedLots)}</td>
+              <td class="py-2.5 px-3 text-right font-bold whitespace-nowrap ${isMatched ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400'}">${isMatched ? fmtCurrency(r.notionalValue) : '—'}</td>
+              <td class="py-2.5 px-3 text-center whitespace-nowrap">${statusBadge}</td>
+              <td class="no-print py-2.5 px-2.5 text-center">
+                <button type="button" data-del-order="${r.id}" class="text-rose-500 hover:underline font-bold cursor-pointer">✕</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      $('allocation-tfoot').innerHTML = `
+        <tr>
+          <td colspan="6" class="py-3 px-3 text-right uppercase text-[11px] text-slate-500">Total Allocation Summary:</td>
+          <td class="py-3 px-3 text-right">${fmtNum(totalOrderLots)}</td>
+          <td class="py-3 px-3 text-right text-emerald-600 dark:text-emerald-400">${fmtNum(totalMatchedLots)}</td>
+          <td class="py-3 px-3 text-right text-slate-500">${fmtNum(totalUnmatchedLots)}</td>
+          <td class="py-3 px-3 text-right text-amber-600 dark:text-amber-400">${fmtCurrency(totalNotional)}</td>
+          <td colspan="2"></td>
+        </tr>
+      `;
+    }
+
+    function renderDepthCurveSvg(res) {
+      const svg = $('auction-curve-svg');
+      const rowsAsc = [...res.domRows].reverse();
+      if (!rowsAsc.length) {
+        svg.innerHTML = '';
+        return;
+      }
+
+      const W = 640, H = 250;
+      const padL = 44, padR = 20, padT = 22, padB = 32;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const maxLot = Math.max(10, ...rowsAsc.map(r => Math.max(r.cumBid, r.cumOffer)));
+      const n = rowsAsc.length;
+      const xOf = (i) => padL + (n === 1 ? plotW / 2 : (i / (n - 1)) * plotW);
+      const yOf = (v) => padT + plotH - (v / maxLot) * plotH;
+
+      let grid = '';
+      for (let g = 0; g <= 4; g++) {
+        const val = Math.round((maxLot * g) / 4);
+        const y = yOf(val);
+        grid += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(148,163,184,0.18)" stroke-dasharray="3,3" />`;
+        grid += `<text x="${padL - 6}" y="${y + 3}" text-anchor="end" fill="#94a3b8" font-size="10" font-family="JetBrains Mono">${val}</text>`;
+      }
+
+      const bidPts = rowsAsc.map((r, i) => `${xOf(i)},${yOf(r.cumBid)}`).join(' ');
+      const offerPts = rowsAsc.map((r, i) => `${xOf(i)},${yOf(r.cumOffer)}`).join(' ');
+
+      let labels = '';
+      const step = Math.max(1, Math.ceil(n / 6));
+      rowsAsc.forEach((r, i) => {
+        if (i % step === 0 || r.isWinner) {
+          labels += `<text x="${xOf(i)}" y="${H - 10}" text-anchor="middle" fill="${r.isWinner ? '#f59e0b' : '#94a3b8'}" font-weight="${r.isWinner ? 'bold' : 'normal'}" font-size="9.5" font-family="JetBrains Mono">${fmtPrice(r.price)}</text>`;
+        }
+      });
+
+      let iopLine = '';
+      const iopIdx = rowsAsc.findIndex(r => r.isIop);
+      if (iopIdx >= 0) {
+        const ix = xOf(iopIdx);
+        iopLine = `<line x1="${ix}" y1="${padT}" x2="${ix}" y2="${padT + plotH}" stroke="#38bdf8" stroke-width="1.4" stroke-dasharray="3,3" />`;
+      }
+
+      let winMarker = '';
+      const winIdx = rowsAsc.findIndex(r => r.isWinner);
+      if (winIdx >= 0) {
+        const wx = xOf(winIdx);
+        const wy = yOf(rowsAsc[winIdx].matched);
+        winMarker = `
+          <line x1="${wx}" y1="${padT}" x2="${wx}" y2="${padT + plotH}" stroke="#f59e0b" stroke-width="1.8" stroke-dasharray="4,3" />
+          <circle cx="${wx}" cy="${wy}" r="5.5" fill="#f59e0b" stroke="#0B0F17" stroke-width="2" />
+          <rect x="${Math.min(W - 135, Math.max(padL, wx - 60))}" y="3" width="126" height="17" rx="5" fill="#f59e0b" />
+          <text x="${Math.min(W - 72, Math.max(padL + 63, wx + 3))}" y="14.5" text-anchor="middle" fill="#0B0F17" font-size="9.5" font-weight="bold" font-family="JetBrains Mono">★ ${fmtPrice(rowsAsc[winIdx].price)} (${rowsAsc[winIdx].matched}L)</text>
+        `;
+      }
+
+      svg.innerHTML = `${grid}${iopLine}${labels}<polyline fill="none" stroke="#10b981" stroke-width="2.5" points="${bidPts}" /><polyline fill="none" stroke="#f43f5e" stroke-width="2.5" points="${offerPts}" />${winMarker}`;
+    }
+
+    function renderHistory() {
+      $('history-count').textContent = `${state.history.length} rounds`;
+      if (!state.history.length) {
+        $('history-tbody').innerHTML = `<tr><td colspan="6" class="py-8 text-center font-sans text-slate-400">${state.lang === 'id' ? 'Belum ada sesi lelang yang dieksekusi.' : 'No executed rounds yet.'}</td></tr>`;
+        return;
+      }
+      $('history-tbody').innerHTML = state.history.map(h => `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+          <td class="py-2 px-3 font-bold text-amber-500">#${h.round}</td>
+          <td class="py-2 px-3 font-bold">${h.contract}</td>
+          <td class="py-2 px-3 text-right">${h.iop}</td>
+          <td class="py-2 px-3 text-right font-extrabold text-emerald-500">${h.auctionPrice}</td>
+          <td class="py-2 px-3 text-right font-bold">${fmtNum(h.matchedLot)}</td>
+          <td class="py-2 px-3 text-[10px]">${h.rule}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderAll() {
+      const res = runAuctionAndAllocate();
+      renderDomTable(res);
+      renderResultAndFlowchart(res);
+      renderAllocationTable(res);
+      renderDepthCurveSvg(res);
+      renderHistory();
+      updateClockUI();
+    }
+
+    // =========================================================================
+    // 8. FONT, THEME, LANGUAGE & EXPORTS (PDF / CSV / JSON)
+    // =========================================================================
+    function applyTypographyAndTheme() {
+      document.documentElement.style.setProperty('--app-font-size', `${state.fontSize}px`);
+      document.body.classList.toggle('font-mode-mono', state.fontFamily === 'MONO');
+      $('select-font-scale').value = String(state.fontSize);
+      $('select-font-family').value = state.fontFamily;
+
+      document.documentElement.classList.toggle('dark', state.dark);
+      $('theme-icon').textContent = state.dark ? '☀️' : '🌙';
+      $('i18n-theme-lbl').textContent = state.dark ? t('themeLight') : t('themeDark');
+
+      $('btn-lang-id').className = state.lang === 'id'
+        ? 'px-2.5 py-1 rounded-lg text-xs font-extrabold bg-amber-500 text-slate-950 cursor-pointer transition'
+        : 'px-2.5 py-1 rounded-lg text-xs font-extrabold text-slate-600 dark:text-slate-300 hover:text-amber-500 cursor-pointer transition';
+      $('btn-lang-en').className = state.lang === 'en'
+        ? 'px-2.5 py-1 rounded-lg text-xs font-extrabold bg-amber-500 text-slate-950 cursor-pointer transition'
+        : 'px-2.5 py-1 rounded-lg text-xs font-extrabold text-slate-600 dark:text-slate-300 hover:text-amber-500 cursor-pointer transition';
+
+      const map = {
+        'i18n-font-lbl': 'fontLbl',
+        'i18n-export-pdf': 'exportPdf',
+        'i18n-timer-lbl': 'timerLbl',
+        'i18n-lbl-interval': 'lblInterval',
+        'i18n-lbl-speed': 'lblSpeed',
+        'i18n-chk-autoflow': 'chkAutoflow',
+        'i18n-btn-force': 'btnForce',
+        'i18n-btn-next': 'btnNext',
+        'i18n-btn-reset': 'btnReset',
+        'i18n-spec-title': 'specTitle',
+        'i18n-lbl-cname': 'lblCname',
+        'i18n-btn-apply-spec': 'btnApplySpec',
+        'i18n-scenario-lbl': 'scenarioLbl',
+        'i18n-res-title': 'resTitle',
+        'i18n-res-price': 'resPrice',
+        'i18n-res-matched': 'resMatched',
+        'i18n-order-title': 'orderTitle',
+        'i18n-lbl-participant': 'lblParticipant',
+        'i18n-lbl-price': 'lblPrice',
+        'i18n-lbl-lots': 'lblLots',
+        'i18n-flow-title': 'flowTitle',
+        'i18n-dom-title': 'domTitle',
+        'i18n-dom-desc': 'domDesc',
+        'i18n-alloc-title': 'allocTitle',
+        'i18n-alloc-desc': 'allocDesc',
+        'i18n-chart-title': 'chartTitle',
+        'i18n-chart-desc': 'chartDesc',
+        'i18n-history-title': 'historyTitle',
+        'i18n-history-desc': 'historyDesc',
+        'i18n-footer-right': 'footerRight'
+      };
+      Object.entries(map).forEach(([id, key]) => {
+        if ($(id)) $(id).textContent = t(key);
+      });
+
+      renderAll();
+    }
+
+    function exportToPdf() {
+      $('print-timestamp').textContent = `Generated: ${new Date().toLocaleString()}`;
+      $('print-contract-meta').textContent = `Contract: ${state.contract.code} (${state.contract.name}) | Tick: ${state.contract.tickSize} | Size: ${state.contract.contractSize} ${state.contract.unit} | IOP: ${fmtPrice(state.contract.iop)}`;
+      window.print();
+    }
+
+    function exportToCsv() {
+      const res = runAuctionAndAllocate();
+      const lines = [
+        `# LelangX Auction Clearing Report - Contract: ${state.contract.code} (${state.contract.name}), IOP: ${fmtPrice(state.contract.iop)}, Auction Price: ${res.hasMatch ? fmtPrice(res.auctionPrice) : 'N/A'}`,
+        'Order_ID,Time,Participant,Side,Order_Price,Clearing_Price,Order_Lots,Matched_Lots,Unmatched_Lots,Position_Notional,Status',
+        ...res.allocations.map(a => `${a.id},${a.time},"${a.participant}",${a.side},${a.price},${res.hasMatch ? res.auctionPrice : ''},${a.lot},${a.matchedLots},${a.unmatchedLots},${a.notionalValue.toFixed(2)},${a.status}`)
+      ];
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `LelangX_${state.contract.code}_Allocation_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSV Position Allocation exported.');
+    }
+
+    function exportToJson() {
+      const res = runAuctionAndAllocate();
+      const payload = {
+        brand: 'LelangX — Real Commodities. Multilateral Flow.',
+        exportedAt: new Date().toISOString(),
+        contract: state.contract,
+        auctionResult: {
+          auctionPrice: res.auctionPrice,
+          matchedLot: res.matchedLot,
+          totalNotional: res.totalNotional,
+          rule: res.ruleBadge,
+          explanation: res.explanation
+        },
+        positionAllocations: res.allocations,
+        domLadder: res.domRows
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `LelangX_${state.contract.code}_Snapshot_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('JSON Snapshot exported.');
+    }
+
+    // =========================================================================
+    // 9. EVENT LISTENERS
+    // =========================================================================
+    function bindEvents() {
+      // Font Scale & Family Controls
+      $('select-font-scale').addEventListener('change', (e) => {
+        state.fontSize = Number(e.target.value) || 14;
+        localStorage.setItem('lx_font_size', String(state.fontSize));
+        applyTypographyAndTheme();
+      });
+      $('btn-font-dec').addEventListener('click', () => {
+        state.fontSize = Math.max(11, state.fontSize - 1);
+        localStorage.setItem('lx_font_size', String(state.fontSize));
+        applyTypographyAndTheme();
+      });
+      $('btn-font-inc').addEventListener('click', () => {
+        state.fontSize = Math.min(20, state.fontSize + 1);
+        localStorage.setItem('lx_font_size', String(state.fontSize));
+        applyTypographyAndTheme();
+      });
+      $('select-font-family').addEventListener('change', (e) => {
+        state.fontFamily = e.target.value;
+        localStorage.setItem('lx_font_family', state.fontFamily);
+        applyTypographyAndTheme();
+      });
+
+      // Language & Theme
+      $('btn-lang-id').addEventListener('click', () => {
+        state.lang = 'id';
+        localStorage.setItem('lx_lang', 'id');
+        applyTypographyAndTheme();
+      });
+      $('btn-lang-en').addEventListener('click', () => {
+        state.lang = 'en';
+        localStorage.setItem('lx_lang', 'en');
+        applyTypographyAndTheme();
+      });
+      $('btn-theme').addEventListener('click', () => {
+        state.dark = !state.dark;
+        localStorage.setItem('lx_theme', state.dark ? 'dark' : 'light');
+        applyTypographyAndTheme();
+      });
+
+      // Exports
+      $('btn-export-pdf').addEventListener('click', exportToPdf);
+      $('btn-export-csv').addEventListener('click', exportToCsv);
+      $('btn-export-json').addEventListener('click', exportToJson);
+
+      // Timer & Session Controls
+      $('btn-toggle-timer').addEventListener('click', () => {
+        if (state.timerRunning) stopTimer();
+        else startTimer();
+      });
+      $('btn-force-match').addEventListener('click', () => executeAuctionSession(true));
+      $('btn-next-round').addEventListener('click', startNextRound);
+      $('btn-reset-session').addEventListener('click', () => {
+        stopTimer();
+        state.roundNumber = 1;
+        state.remainingSeconds = state.intervalSeconds;
+        state.roundClosed = false;
+        state.history = [];
+        applyContractPreset(state.activeContractKey, true);
+        showToast(state.lang === 'id' ? 'Sesi & timer direset.' : 'Session & timer reset.');
+      });
+      $('select-interval').addEventListener('change', (e) => {
+        stopTimer();
+        state.intervalSeconds = Number(e.target.value) || 300;
+        state.remainingSeconds = state.intervalSeconds;
+        state.roundClosed = false;
+        updateClockUI();
+      });
+      $('select-speed').addEventListener('change', (e) => {
+        state.timerSpeed = Number(e.target.value) || 1;
+      });
+      $('chk-auto-flow').addEventListener('change', (e) => {
+        state.autoFlow = e.target.checked;
+      });
+      $('btn-inject-random').addEventListener('click', () => {
+        injectRandomOrder();
+        showToast(state.lang === 'id' ? '1 order simulasi ditambahkan.' : '1 simulated order injected.');
+      });
+
+      // Contract Specification Presets & Apply
+      document.querySelectorAll('.contract-preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          applyContractPreset(btn.getAttribute('data-contract'), true);
+        });
+      });
+
+      $('btn-apply-spec').addEventListener('click', () => {
+        const tick = Math.max(0.00001, Number($('cfg-tick').value) || 0.1);
+        const size = Math.max(0.001, Number($('cfg-size').value) || 1);
+        const iop = roundToTick(Number($('cfg-iop').value) || 100, tick);
+
+        state.contract = {
+          code: ($('cfg-code').value.trim() || 'CUSTOM').toUpperCase(),
+          name: $('cfg-name').value.trim() || 'Custom Contract',
+          tickSize: tick,
+          contractSize: size,
+          unit: $('cfg-unit').value.trim() || 'USD',
+          iop
+        };
+        $('cfg-iop').value = iop;
+
+        // Re-snap existing orders or reload active scenario aligned to new Tick & IOP
+        if (state.activeScenario && state.activeScenario !== 'CLEAR') {
+          loadScenario(state.activeScenario, false);
+        } else {
+          renderAll();
+        }
+        showToast(`${state.contract.code} spec applied (Tick: ${tick}, Size: ${size}, IOP: ${fmtPrice(iop)}).`);
+      });
+
+      // Algorithm Study Scenario Buttons
+      document.querySelectorAll('.scenario-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          loadScenario(btn.getAttribute('data-scenario'), true);
+        });
+      });
+
+      // Order Entry Form
+      const syncSideButtons = () => {
+        const isBid = state.orderSide === 'BID';
+        $('btn-side-bid').className = isBid
+          ? 'py-2.5 rounded-xl font-extrabold bg-emerald-600 text-white shadow-xs cursor-pointer transition'
+          : 'py-2.5 rounded-xl font-extrabold bg-slate-100 dark:bg-[#0B0F17] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 cursor-pointer transition';
+        $('btn-side-offer').className = !isBid
+          ? 'py-2.5 rounded-xl font-extrabold bg-rose-600 text-white shadow-xs cursor-pointer transition'
+          : 'py-2.5 rounded-xl font-extrabold bg-slate-100 dark:bg-[#0B0F17] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 cursor-pointer transition';
+        $('btn-submit-order').className = isBid
+          ? 'w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold shadow-xs cursor-pointer transition'
+          : 'w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold shadow-xs cursor-pointer transition';
+        $('btn-submit-order').textContent = isBid ? '+ Submit BID' : '+ Submit OFFER';
+      };
+
+      $('btn-side-bid').addEventListener('click', () => { state.orderSide = 'BID'; syncSideButtons(); });
+      $('btn-side-offer').addEventListener('click', () => { state.orderSide = 'OFFER'; syncSideButtons(); });
+
+      $('form-order-entry').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const participant = ($('input-participant').value.trim() || 'TRADER-01').toUpperCase();
+        const price = roundToTick(Number($('input-order-price').value), state.contract.tickSize);
+        const lot = Math.max(1, Math.round(Number($('input-order-lot').value) || 0));
+        const seq = state.orderSeqCounter++;
+
+        state.orders.push({
+          id: `LX-${String(seq).padStart(3, '0')}`,
+          seq,
+          time: new Date().toTimeString().slice(0, 8),
+          participant,
+          side: state.orderSide,
+          price,
+          lot
+        });
+        renderAll();
+        showToast(`${participant}: ${state.orderSide} ${lot} Lot @ ${fmtPrice(price)}`);
+      });
+
+      // DOM Inline Edit
+      $('dom-tbody').addEventListener('change', (e) => {
+        const inp = e.target.closest('input[data-dom-side]');
+        if (!inp) return;
+        setDomInlineLot(Number(inp.getAttribute('data-dom-price')), inp.getAttribute('data-dom-side'), inp.value);
+      });
+
+      // Allocation Table Filter & Delete
+      document.querySelectorAll('.alloc-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.allocFilter = btn.getAttribute('data-alloc-filter');
+          document.querySelectorAll('.alloc-filter-btn').forEach(b => {
+            const act = b.getAttribute('data-alloc-filter') === state.allocFilter;
+            b.className = act
+              ? 'alloc-filter-btn px-2.5 py-1 rounded-lg font-extrabold bg-amber-500 text-slate-950 cursor-pointer'
+              : 'alloc-filter-btn px-2.5 py-1 rounded-lg font-extrabold text-slate-600 dark:text-slate-300 cursor-pointer';
+          });
+          renderAllocationTable(runAuctionAndAllocate());
+        });
+      });
+
+      $('allocation-tbody').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-del-order]');
+        if (!btn) return;
+        const id = btn.getAttribute('data-del-order');
+        state.orders = state.orders.filter(o => o.id !== id);
+        renderAll();
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      bindEvents();
+      applyContractPreset('G10', true);
+      applyTypographyAndTheme();
+    });
+  </script>
+</body>
+</html>
