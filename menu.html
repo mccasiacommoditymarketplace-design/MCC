@@ -402,41 +402,37 @@
 
 <!-- Paste kode ini di bagian PALING BAWAH sebelum tag </body> -->
 <style>
-  /* Memberi jarak agar bagian atas website Anda tidak tertutup ticker */
-  body {
-    padding-top: 46px !important;
-  }
-
   .ticker-2027 {
     width: 100%;
-    background: linear-gradient(90deg, #0f172a, #1e293b, #0f172a); /* Latar gelap elegan */
-    color: #FFD700; /* Warna huruf emas */
+    background: transparent; /* Latar belakang transparan penuh */
     overflow: hidden;
     white-space: nowrap;
-    padding: 10px 0;
+    padding: 8px 0;
     box-sizing: border-box;
-    border-bottom: 2px solid #FFD700; /* Garis tipis emas di bawah banner */
     
     /* Mengunci posisi di paling atas layar */
     position: fixed;
     top: 0;
     left: 0;
     z-index: 99999;
+
+    /* KUNCI UTAMA: Membuat klik mouse "tembus" ke menu di bawahnya */
+    pointer-events: none; 
   }
 
   .ticker-2027-text {
     display: inline-block;
-    font-size: 20px; /* Ukuran font 20px */
+    font-size: 20px;
     font-family: Arial, sans-serif;
     font-weight: bold;
     letter-spacing: 1px;
+    
+    /* Warna teks emas dengan bayangan hitam tipis agar tetap terbaca di latar terang maupun gelap */
+    color: #FFD700; 
+    text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.8), 0 0 8px rgba(0, 0, 0, 0.5);
+    
     padding-left: 100%;
-    animation: jalanTicker2027 12s linear infinite; /* 12s = kecepatan gerak */
-  }
-
-  /* Teks berhenti sejenak jika disentuh kursor */
-  .ticker-2027:hover .ticker-2027-text {
-    animation-play-state: paused;
+    animation: jalanTicker2027 12s linear infinite;
   }
 
   @keyframes jalanTicker2027 {
@@ -450,7 +446,6 @@
     ✨ Welcome 2027! ✨
   </div>
 </div>
-
 
 
 
