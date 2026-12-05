@@ -398,5 +398,62 @@
       window.location.replace('./index.html');
     });
   </script>
+
+
+<!-- Paste kode ini di bagian PALING BAWAH sebelum tag </body> -->
+<style>
+  /* Memberi jarak agar bagian atas website Anda tidak tertutup ticker */
+  body {
+    padding-top: 46px !important;
+  }
+
+  .ticker-2027 {
+    width: 100%;
+    background: linear-gradient(90deg, #0f172a, #1e293b, #0f172a); /* Latar gelap elegan */
+    color: #FFD700; /* Warna huruf emas */
+    overflow: hidden;
+    white-space: nowrap;
+    padding: 10px 0;
+    box-sizing: border-box;
+    border-bottom: 2px solid #FFD700; /* Garis tipis emas di bawah banner */
+    
+    /* Mengunci posisi di paling atas layar */
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 99999;
+  }
+
+  .ticker-2027-text {
+    display: inline-block;
+    font-size: 20px; /* Ukuran font 20px */
+    font-family: Arial, sans-serif;
+    font-weight: bold;
+    letter-spacing: 1px;
+    padding-left: 100%;
+    animation: jalanTicker2027 12s linear infinite; /* 12s = kecepatan gerak */
+  }
+
+  /* Teks berhenti sejenak jika disentuh kursor */
+  .ticker-2027:hover .ticker-2027-text {
+    animation-play-state: paused;
+  }
+
+  @keyframes jalanTicker2027 {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-100%); }
+  }
+</style>
+
+<div class="ticker-2027">
+  <div class="ticker-2027-text">
+    ✨ Welcome 2027! ✨
+  </div>
+</div>
+
+
+
+
+  
 </body>
 </html>
