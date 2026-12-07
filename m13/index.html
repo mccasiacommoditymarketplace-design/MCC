@@ -1,0 +1,371 @@
+<!-- SCRIPT PROTEKSI LOGIN -->
+<script>
+  if (localStorage.getItem('mcc_session') !== 'aktif') {
+    window.location.href = '../index.html';
+  }
+</script>
+
+
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Market Volume</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font:13px system-ui,Segoe UI,sans-serif;background:#f1f5f4;color:#14231a}
+header{background:#144522;color:#fff;padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+h1{font-size:17px;margin:0 auto 0 0}main{padding:16px;max-width:1500px;margin:auto}
+button,select,input{font:inherit;padding:6px 10px;border:1px solid #c5d1ca;border-radius:8px;background:#fff;color:inherit}
+button{cursor:pointer;font-weight:600}header button{color:#14231a}.card{background:#fff;border:1px solid #dde5e0;border-radius:12px;padding:12px;margin-bottom:12px;min-width:0}
+.filters{display:flex;flex-wrap:wrap;gap:10px}.filters label{display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:700}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}.kpis .card{margin:0}.kpis b{display:block;font-size:22px}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}nav .on{background:#144522;color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(460px,100%),1fr));gap:12px}
+h3{margin:0 0 8px;font-size:13px}.scroll{overflow:auto;max-height:560px}
+table{border-collapse:collapse;width:100%;white-space:nowrap}th,td{padding:5px 9px;border-bottom:1px solid #e6ece8;text-align:right}
+th{background:#e9f2ec;position:sticky;top:0;cursor:pointer}th.l,td.l{text-align:left}tfoot td{font-weight:800;background:#f3f8f4}
+.bar{display:grid;grid-template-columns:minmax(90px,170px) 1fr 90px;gap:8px;align-items:center;padding:2px 0;cursor:pointer}
+.bar:hover{background:#eef6f0}.bar i{display:block;height:15px;background:#2f8a4c;border-radius:0 4px 4px 0;min-width:1px}.bar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar em{text-align:right;font-style:normal}
+svg{width:100%;height:240px}svg rect{fill:#2f8a4c;cursor:pointer}svg rect:hover{fill:#e08a1e}svg text{font-size:10px;fill:#516158}
+#tip{position:fixed;display:none;pointer-events:none;background:#10241a;color:#fff;padding:5px 9px;border-radius:6px;z-index:9;white-space:pre}
+.muted{color:#64756b;font-size:11px}
+body.dark{background:#0d1511;color:#e2ede6}.dark .card,.dark select,.dark input,.dark button{background:#16221b;color:#e2ede6;border-color:#2c3d33}
+.dark header{background:#0f2a19}.dark th{background:#1f3327}.dark td{border-color:#27372e}.dark tfoot td{background:#1a2a20}.dark .bar:hover{background:#1f3327}.dark .muted,.dark svg text{color:#9bb0a3;fill:#9bb0a3}.dark nav .on,.dark .on{background:#2f8a4c}
+nav .on{background:#144522;color:#fff}.dark nav .on{background:#2f8a4c}
+.toggle{cursor:pointer;user-select:none;margin:0}.toggle small{font-weight:400;opacity:.65;margin-left:6px}.toggle+div{margin-top:8px}
+.kpi{cursor:pointer;text-align:left}.kpi:hover{border-color:#2f8a4c}.kpi.sel{border:2px solid #2f8a4c}.kpi b{overflow-wrap:anywhere}
+#busy{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;z-index:20}#busy[hidden]{display:none}#busy div{background:#fff;color:#14231a;padding:18px 24px;border-radius:12px;font-weight:700;max-width:90vw}
+</style></head><body>
+<header><h1>MARKET VOLUME</h1><button id="bLang"></button><button id="bSkin"></button>
+<button id="bImport">Import Trade Listing</button><button id="bKurs"></button><input type="file" id="fileKurs" accept=".csv,.xlsx,.xls" hidden><button id="bXls">Export Laporan Excel</button><button id="bPdf">Export Laporan PDF</button>
+<button id="bJson">Backup JSON</button><button id="bBackupX">Backup Excel</button><button id="bFolder">Pilih Folder Backup PC</button><button id="bClear">Hapus Data</button>
+<input type="file" id="file" multiple accept=".csv,.xlsx,.xls,.json" hidden></header>
+<main>
+<div class="card muted" id="info" hidden></div>
+<div class="card filters">
+<label>Mode Periode<select id="mode"><option value="all">Semua data</option><option value="year">Tahunan</option><option value="month">Bulanan</option><option value="range">Periode (dari–sampai)</option></select></label>
+<label data-m="year">Tahun<select id="year"></select></label>
+<label data-m="month">Bulan<select id="month"></select></label>
+<label data-m="range">Dari<input type="date" id="from"></label><label data-m="range">Sampai<input type="date" id="to"></label>
+<label>CM / Member<select id="f_cm"></select></label><label>Firm ID<select id="f_firm"></select></label><label>PA / Client<select id="f_pa"></select></label>
+<label>Produk<select id="f_prod"></select></label><label>Kontrak<select id="f_con"></select></label>
+<label>Sumber kurs<select id="kmode"><option value="auto"></option><option value="import"></option><option value="manual"></option></select></label><label>Kurs manual<input type="number" id="kurs" min="0" step="1" placeholder="opsional" style="width:110px"></label><label>&nbsp;<button id="bReset">Reset filter</button></label></div>
+<div class="kpis" id="kpis"></div><div id="detail"></div>
+<div class="card"><h3 class="toggle" data-toggle="algo"></h3><div id="box_algo"><div class="scroll"><table id="algo"></table></div><p><label><span id="nltText"></span> <input id="nltCm" style="width:220px"></label></p><div class="muted" id="algoNote"></div></div></div>
+<div class="card"><h3 class="toggle" data-toggle="vol"></h3><div id="box_vol"><div class="kpis" id="kpis2"></div></div></div>
+<nav id="nav"></nav><div id="view"></div>
+</main><div id="tip"></div><div id="busy" hidden><div></div></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const EN={'Mode Periode':'Period Mode','Semua data':'All data','Tahunan':'Yearly','Bulanan':'Monthly','Harian':'Daily','Periode (dari–sampai)':'Date range','Tahun':'Year','Bulan':'Month','Tanggal':'Date','Dari':'From','Sampai':'To','Produk':'Product','Kontrak':'Contract','Semua':'All','Reset filter':'Reset filters','Kurs USD→IDR':'USD→IDR rate','opsional':'optional',
+'Import Trade Listing':'Import Trade Listing','Export Laporan Excel':'Export Excel Report','Export Laporan PDF':'Export PDF Report','Backup JSON':'Backup JSON','Backup Excel':'Backup Excel','Pilih Folder Backup PC':'Choose PC Backup Folder','Hapus Data':'Delete Data',
+'Menu Algo — status transaksi yang masuk hitungan volume':'Algo Menu — trade statuses counted in volume','klik 2x untuk sembunyikan':'double-click to hide','klik 2x untuk tampilkan':'double-click to show','Ringkasan angka volume':'Volume figures',
+'Status':'Status','Masuk hitungan':'Counted','Ya':'Yes','Tidak':'No','Transaksi':'Trades','Lot':'Lots','Lot dihitung':'Counted lots','Lainnya':'Other',
+'ALGO_NOTE':'Status comes from the Trade ID prefix: MN=NLT, EP=Normal, SY=Expiry, PA=Position Transfer, RE=Reversal. Crosstrade: EP/MN Buy–Sell pairs with identical Sub Account, contract, date, execution time, price and lots; they move from their original status to Crosstrade.',
+'Total volume dihitung (lot)':'Total counted volume (lots)','Lot tidak dihitung':'Lots not counted','Transaksi dihitung':'Counted trades',
+'Ringkasan':'Overview','Per Member (CM)':'By Member (CM)','Per Firm ID':'By Firm ID','Per Kontrak':'By Contract','Per PA':'By PA','Per Periode':'By Period','Data Transaksi':'Trade Data','Per Member':'By Member','Produk x Member':'Product x Member','Member x Produk':'Member x Product','Firm ID x Produk':'Firm ID x Product','Notional Produk':'Notional by Product','Notional Kontrak':'Notional by Contract','Notional Member':'Notional by Member','Notional Firm ID':'Notional by Firm ID','Notional Bulanan':'Notional Monthly','Notional Harian':'Notional Daily',
+'Total Lot':'Total Lots','Porsi %':'Share %','Tren volume harian':'Daily volume trend','Tren volume bulanan':'Monthly volume trend','Tren notional harian':'Daily notional trend','Tren notional bulanan':'Monthly notional trend',
+'Volume per produk':'Volume by product','Volume per member (CM)':'Volume by member (CM)','Volume per Firm ID':'Volume by Firm ID','Volume per kontrak':'Volume by contract','Volume per status':'Volume by status','Volume per PA':'Volume by PA',
+'Notional per produk':'Notional by product','Notional per member (CM)':'Notional by member (CM)','Notional per Firm ID':'Notional by Firm ID','Notional per kontrak':'Notional by contract',
+'Grafik':'Chart','12 teratas':'top 12','Tidak ada data':'No data','Terbesar':'Top','Rincian':'Details','Tutup':'Close','Rata-rata per transaksi':'Average per trade',
+'Belum ada data. Klik "Import Trade Listing" (CSV, Excel, atau file backup JSON).':'No data yet. Click "Import Trade Listing" (CSV, Excel, or a JSON backup).',
+'NOAMT':'Some trades have no notional amount. Import the file again (use Delete Data first) to fill it.','Menampilkan 500 pertama dari':'Showing up to the first 500 of','Jam':'Time','Harga':'Price','Dihitung':'Counted',
+'Periode':'Period','Filter':'Filter','Tanpa filter tambahan':'No extra filter','Status dihitung':'Counted statuses','Volume':'Volume','Jumlah lot semua sisi (Buy + Sell)':'Lots of both sides (Buy + Sell)','LAPORAN MARKET VOLUME':'MARKET VOLUME REPORT'};
+let lang='id',dark=false,shut={},pick='';
+try{lang=localStorage.getItem('vt_lang')||'id';dark=localStorage.getItem('vt_dark')=='1';shut=JSON.parse(localStorage.getItem('vt_shut'))||{}}catch{}
+const store=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+const T=x=>lang=='en'?(EN[x]||x):x;
+const STATUS=['Normal','NLT','NLT Transfer','Crosstrade','Expiry','Position Transfer','Reversal','Lainnya'];
+const PREFIX={MN:'NLT',EP:'Normal',SY:'Expiry',PA:'Position Transfer',RE:'Reversal'};
+const DIM={cm:'CM / Member',firm:'Firm ID',pa:'PA / Client',prod:'Produk',con:'Kontrak',day:'Tanggal',mon:'Bulan',yr:'Tahun'};
+const TABS=['Ringkasan','Produk','Notional Value','Per Member (CM)','Per Firm ID','Per Kontrak','Per PA','Per Periode','Data Transaksi'];
+let rows=[],tab=TABS[0],folder=null,off=new Set();
+try{off=new Set(JSON.parse(localStorage.getItem('vt_off'))||[])}catch{}
+const esc=v=>String(v).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const num=n=>n.toLocaleString('en-US',{maximumFractionDigits:2});
+const sum=a=>a.reduce((s,r)=>s+r.qty,0);
+const sumN=a=>a.reduce((s,r)=>s+(r.amt||0),0);
+let rates={},view=[],nltCm='1001B';
+try{nltCm=localStorage.getItem('vt_nltcm')??'1001B';if(!localStorage.getItem('vt_nltinit')){off.add('NLT Transfer');localStorage.setItem('vt_off',JSON.stringify([...off]));localStorage.setItem('vt_nltinit','1')}}catch{off.add('NLT Transfer')}
+const nltList=()=>new Set(nltCm.toUpperCase().split(/[,; ]+/).filter(Boolean));
+try{rates=JSON.parse(localStorage.getItem('vt_rates'))||{}}catch{}
+const manual=()=>Number($('kurs').value)||0;
+const rateOf=r=>{const m=$('kmode').value;return m=='manual'?manual():(rates[r.day]||(m=='auto'?manual():0))};
+const hasIdr=a=>a.some(r=>rateOf(r));
+const sumIdr=a=>Math.round(a.reduce((s,r)=>s+(r.amt||0)*rateOf(r),0));
+const noRate=a=>[...new Set(a.filter(r=>!rateOf(r)).map(r=>r.day))].sort();
+const idrText=a=>!hasIdr(a)?'':'IDR '+num(sumIdr(a))+(noRate(a).length?(lang=='en'?' (incomplete)':' (belum lengkap)'):'');
+const UNALLOC='Belum teralokasi';
+const isIn=r=>!off.has(r.status);
+const cnt=a=>a.reduce((s,r)=>s+(r.w??1),0);
+/* Expiry tanpa Firm ID -> Firm ID pemegang posisi yang ditutup. rows tetap asli; view dipakai laporan. */
+function allocate(){const acc=new Map(),pos=new Map(),empty=f=>f=='(Kosong)';
+ rows.forEach(r=>{r.firm0=r.firm0??r.firm;r.firm=r.firm0;delete r.filled;if(!empty(r.firm0)){const k=r.cm+'|'+r.pa;if(!acc.has(k))acc.set(k,new Set());acc.get(k).add(r.firm0)}});
+ const ordered=[...rows].sort((a,b)=>(a.day<b.day?-1:a.day>b.day?1:0)||(a.status=='Expiry')-(b.status=='Expiry'));
+ view=[];
+ ordered.forEach(r=>{const key=r.cm+'|'+r.pa+'|'+r.con;if(!pos.has(key))pos.set(key,new Map());const m=pos.get(key),sign=r.bs=='Buy'?1:-1;
+  const move=(f,q)=>m.set(f,(m.get(f)||0)+sign*q);
+  if(r.status!='Expiry'||!empty(r.firm0)){if(!empty(r.firm0))move(r.firm0,r.qty);view.push(r);return}
+  const only=acc.get(r.cm+'|'+r.pa),parts=[];let left=r.qty;
+  if(only&&only.size==1){parts.push([[...only][0],left]);move(parts[0][0],left);left=0}
+  else [...m].filter(x=>x[1]*sign<0).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])||a[0].localeCompare(b[0])).forEach(([f,v])=>{const q=Math.min(left,Math.abs(v));if(q>0){parts.push([f,q]);move(f,q);left-=q}});
+  if(left>1e-9)parts.push([UNALLOC,left]);
+  parts.forEach(([f,q],i)=>view.push({...r,firm:f,qty:q,amt:r.amt==null?null:r.amt*q/r.qty,w:i?0:1,filled:f!=UNALLOC}))})}
+function parseRate(v){if(typeof v=='number')return v;let t=String(v).replace(/[^\d.,]/g,'');
+ const c=t.lastIndexOf(','),d=t.lastIndexOf('.');
+ if(c>-1&&d>-1)t=c>d?t.replace(/\./g,'').replace(',','.'):t.replace(/,/g,'');
+ else if(c>-1||d>-1){const x=c>-1?',':'.',a=t.split(x);t=a.length>2||a[1].length==3?a.join(''):a.join('.')}
+ return Number(t)||0}
+function addRates(list){let ok=0,bad=0;list.forEach(o=>{const k=Object.keys(o);
+  const dk=k.find(x=>/tanggal|date|tgl/i.test(x)),rk=k.find(x=>x!==dk&&/kurs|rate|usd.*idr|idr|jisdor|nilai|value/i.test(x));
+  const day=dk?normDate(o[dk]):'',v=rk?parseRate(o[rk]):0;if(day&&v>0){rates[day]=v;ok++}else bad++});
+ try{localStorage.setItem('vt_rates',JSON.stringify(rates))}catch{}return {ok,bad}}
+async function importKurs(f){try{let list;if(/\.csv$/i.test(f.name))list=parseCSV(await f.text());
+  else{const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});list=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''})}
+  const x=addRates(list);render();alert(lang=='en'?`Rates imported: ${x.ok} dates, ${x.bad} rows skipped.`:`Kurs diimport: ${x.ok} tanggal, ${x.bad} baris dilewati.`)}
+ catch(e){alert((lang=='en'?'Failed to read: ':'Gagal membaca: ')+e.message)}}
+
+function parseCSV(t){t=t.replace(/^﻿/,'');const d=t.split('\n')[0].split(';').length>t.split('\n')[0].split(',').length?';':',';
+ const out=[];let r=[],f='',q=false;
+ for(let i=0;i<t.length;i++){const c=t[i];
+  if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}
+  else if(c=='"')q=true;else if(c==d){r.push(f);f=''}else if(c=='\n'){r.push(f.replace(/\r$/,''));out.push(r);r=[];f=''}else f+=c}
+ if(f||r.length){r.push(f);out.push(r)}
+ const h=out.shift()||[];return out.filter(x=>x.some(v=>v!=='')).map(x=>Object.fromEntries(h.map((k,i)=>[k.trim(),x[i]??''])))}
+function normDate(v){if(typeof v=='number')return new Date(Math.round((v-25569)*864e5)).toISOString().slice(0,10);
+ const s=String(v||'').trim();let m=s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);if(m)return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+ m=s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);return m?`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`:''}
+function toRow(o){const g=(...n)=>{for(const k of n){if(o[k]!==undefined&&String(o[k]).trim()!=='')return typeof o[k]=='number'?o[k]:String(o[k]).trim()}return ''};
+ const con=String(g('Contract Ticker','Contract'));
+ return {id:String(g('Trade ID')),day:normDate(g('Trading Date')),cm:String(g('Trading Account Number','Trading Account')||'(Kosong)'),
+  pa:String(g('Sub Account')||'(Kosong)'),firm:String(g('User Define 1')||'(Kosong)'),con,
+  prod:String(g('Parent Product')||con.replace(/-\d{6}$/,'')),bs:/^b/i.test(g('B/S'))?'Buy':/^s/i.test(g('B/S'))?'Sell':'',
+  qty:Number(String(g('Quantity')).replace(/,/g,''))||0,price:Number(String(g('Trade Price')).replace(/,/g,''))||0,time:String(g('Execution Time')),amt:g('Contract/Premium Amount')===''?null:Number(String(g('Contract/Premium Amount')).replace(/,/g,'')),ccy:String(g('Traded Currency')||'USD')}}
+const keyOf=r=>[r.day,r.id,r.pa,r.con,r.bs].join('|');
+function classify(){const b=new Map(),tcm=nltList();
+ rows.forEach(r=>{r.status=PREFIX[r.id.slice(0,2).toUpperCase()]||'Lainnya';r.mon=r.day.slice(0,7);r.yr=r.day.slice(0,4);
+  if(r.status=='NLT'&&(r.firm0??r.firm)=='(Kosong)'&&tcm.has(r.cm.toUpperCase()))r.status='NLT Transfer';
+  if((r.status=='Normal'||r.status=='NLT')&&r.time){const k=[r.pa,r.con,r.day,r.time,r.price,r.qty].join('|');if(!b.has(k))b.set(k,{Buy:[],Sell:[]});b.get(k)[r.bs]?.push(r)}});
+ b.forEach(v=>{for(let i=0;i<Math.min(v.Buy.length,v.Sell.length);i++)v.Buy[i].status=v.Sell[i].status='Crosstrade'});allocate()}
+const tick=()=>new Promise(ok=>setTimeout(ok));
+function busy(text){const b=$('busy');b.hidden=!text;b.firstElementChild.textContent=text||''}
+const working=(id,en,extra='')=>{busy((lang=='en'?en:id)+extra);return tick()};
+function adder(){const seen=new Map(rows.map(r=>[keyOf(r),r])),n={add:0,dup:0,bad:0};
+ return {n,put(o){const r=toRow(o);if(!r.id||!r.day||!r.bs){n.bad++;return}const k=keyOf(r),old=seen.get(k);
+  if(old){if(old.amt==null&&r.amt!=null){old.amt=r.amt;old.ccy=r.ccy}n.dup++;return}seen.set(k,r);rows.push(r);n.add++}}}
+/* CSV dibaca per potongan supaya halaman tetap responsif */
+async function streamCSV(file,put){const reader=file.stream().pipeThrough(new TextDecoderStream()).getReader();
+ let d=null,h=null,r=[],f='',q=false,quote=false,head='',n=0;
+ const end=()=>{r.push(f.replace(/\r$/,''));f='';if(!h)h=r.map(k=>k.trim());else if(r.some(v=>v!=='')){const o={};for(let i=0;i<h.length;i++)o[h[i]]=r[i]??'';put(o);n++}r=[]};
+ const feed=t=>{for(let i=0;i<t.length;i++){const c=t[i];
+   if(quote){quote=false;if(c=='"'){f+='"';continue}q=false}
+   if(q){if(c=='"')quote=true;else f+=c}else if(c=='"')q=true;else if(c==d){r.push(f);f=''}else if(c=='\n')end();else f+=c}};
+ for(;;){const {value,done}=await reader.read();let t=value||'';
+  if(d===null){head+=t;if(!done&&!head.includes('\n'))continue;t=head.replace(/^\uFEFF/,'');const l=t.split('\n')[0];d=l.split(';').length>l.split(',').length?';':','}
+  for(let i=0;i<t.length;i+=262144){feed(t.slice(i,i+262144));await working('Membaca ','Reading ',`${file.name}: ${num(n)}`)}
+  if(done)break}
+ if(f||r.length)end()}
+/* Backup JSON buatan dashboard ini: satu baris data per baris teks */
+async function readJSON(file,put){const start=await file.slice(0,2000000).text(),nl=start.indexOf('\n');
+ const meta=j=>{if(j.off){off=new Set(j.off);if(j.nltCm===undefined)off.add('NLT Transfer')}if(j.nltCm!==undefined){nltCm=j.nltCm;store('vt_nltcm',nltCm)}store('vt_off',JSON.stringify([...off]));if(j.rates)addRates(Object.entries(j.rates).map(([Date,Rate])=>({Date,Rate})))};
+ if(nl>0&&start.slice(0,nl).endsWith('"data":[')){meta(JSON.parse(start.slice(0,nl)+']}'));
+  const reader=file.stream().pipeThrough(new TextDecoderStream()).getReader();let rest='',first=true,n=0;
+  for(;;){const {value,done}=await reader.read();const lines=(rest+(value||'')).split('\n');rest=done?'':lines.pop();
+   for(const l of lines){if(first){first=false;continue}if(l.startsWith('{')){put(JSON.parse(l.replace(/,$/,'')));if(++n%5000==0)await working('Membaca ','Reading ',`${file.name}: ${num(n)}`)}}
+   if(done)break}return}
+ const j=JSON.parse(await file.text());meta(j);(j.data||j).forEach(put)}
+
+function db(){return new Promise((ok,no)=>{const q=indexedDB.open('vol_dash',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}
+const CHUNK=20000;
+const req=q=>new Promise((ok,no)=>{q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+async function persist(){try{const d=await db(),st=()=>d.transaction('s','readwrite').objectStore('s');
+  const old=await req(st().get('meta')),gen=(old?.gen||0)+1,count=Math.ceil(rows.length/CHUNK);
+  for(let i=0;i<count;i++){await req(st().put(rows.slice(i*CHUNK,(i+1)*CHUNK),`g${gen}_${i}`));await working('Menyimpan data ','Saving data ',`${i+1}/${count}`)}
+  await req(st().put({gen,count},'meta'));
+  for(let i=0;i<(old?.count||0);i++)await req(st().delete(`g${old.gen}_${i}`));await req(st().delete('rows'));return true}
+ catch(e){alert((lang=='en'?'Data could not be saved in the browser; make a backup. ':'Data tidak bisa disimpan di browser; segera backup. ')+e.message);return false}}
+async function load(){try{const d=await db(),st=()=>d.transaction('s').objectStore('s');const meta=await req(st().get('meta'));
+  if(meta){rows=[];for(let i=0;i<meta.count;i++){for(const r of await req(st().get(`g${meta.gen}_${i}`))||[])rows.push(r);await working('Memuat data ','Loading data ',`${i+1}/${meta.count}`)}}
+  else rows=await req(st().get('rows'))||[]}catch{}
+ await working('Menghitung…','Calculating…');classify()}
+
+async function importFiles(files){const list=[...files],x=adder();
+ for(const f of list){try{await working('Membaca ','Reading ',f.name);const ext=f.name.split('.').pop().toLowerCase();
+   if(ext=='csv')await streamCSV(f,x.put);
+   else if(ext=='json')await readJSON(f,x.put);
+   else{const wb=XLSX.read(await f.arrayBuffer(),{type:'array',dense:true});
+    for(const name of wb.SheetNames.filter((n,i)=>/^Data(_\d+)?$/.test(n)||(i==0&&!wb.SheetNames.includes('Data')))){const l=XLSX.utils.sheet_to_json(wb.Sheets[name],{defval:''});for(let i=0;i<l.length;i++){x.put(l[i]);if(i%5000==0)await working('Membaca ','Reading ',`${name}: ${num(i)}`)}}
+    if(wb.Sheets.Kurs)addRates(XLSX.utils.sheet_to_json(wb.Sheets.Kurs))}
+  }catch(e){alert((lang=='en'?`Failed to read ${f.name}: ${e.message}`:`Gagal membaca ${f.name}: ${e.message}`))}}
+ await working('Menghitung…','Calculating…');classify();await persist();
+ await working('Menampilkan…','Rendering…');options();render();
+ if(folder&&x.n.add)await backupJSON();busy();await tick();
+ const {add:a,dup:d,bad:b}=x.n;
+ alert((lang=='en'?`Import finished: ${num(a)} new rows, ${num(d)} duplicates skipped, ${num(b)} invalid rows.`:`Import selesai: ${num(a)} baris baru, ${num(d)} duplikat dilewati, ${num(b)} baris tidak valid.`))}
+
+function options(){const fill=(id,vals,all)=>{const el=$(id),p=el.value;el.innerHTML=(all?`<option value="">${T('Semua')}</option>`:'')+vals.map(v=>`<option>${esc(v)}</option>`).join('');if(vals.includes(p))el.value=p};
+ const u=k=>[...new Set(view.map(r=>r[k]))].sort();
+ fill('year',u('yr').reverse());fill('month',u('mon').reverse());['cm','firm','pa','prod','con'].forEach(k=>fill('f_'+k,u(k),true));
+ const d=u('day');if(d.length){if(!$('from').value)$('from').value=d[0];if(!$('to').value||$('to').value<d.at(-1))$('to').value=d.at(-1)}}
+function scope(){const m=$('mode').value;return view.filter(r=>{
+ if(m=='year'&&r.yr!=$('year').value)return false;if(m=='month'&&r.mon!=$('month').value)return false;
+ if(m=='range'&&(($('from').value&&r.day<$('from').value)||($('to').value&&r.day>$('to').value)))return false;
+ return ['cm','firm','pa','prod','con'].every(k=>!$('f_'+k).value||r[k]==$('f_'+k).value)})}
+const counted=()=>scope().filter(isIn);
+const periodText=()=>{const m=$('mode').value;return m=='year'?T('Tahun')+' '+$('year').value:m=='month'?T('Bulan')+' '+$('month').value:m=='range'?`${$('from').value} - ${$('to').value}`:T('Semua data')};
+const filterText=()=>['cm','firm','pa','prod','con'].filter(k=>$('f_'+k).value).map(k=>`${T(DIM[k])}: ${$('f_'+k).value}`).join(', ')||T('Tanpa filter tambahan');
+const statusText=()=>STATUS.filter(s=>!off.has(s)).map(T).join(', ')||'-';
+
+/* Laporan: kelompok x status */
+function report(data,dims,only){const used=only||STATUS.filter(s=>!off.has(s)&&(s!='Lainnya'||data.some(r=>r.status==s)));const m=new Map(),total=sum(data);
+ data.forEach(r=>{const k=dims.map(d=>r[d]).join('\u0001');let x=m.get(k);if(!x){x={keys:dims.map(d=>r[d]),s:{},buy:0,sell:0,n:0,tot:0};m.set(k,x)}
+  x.s[r.status]=(x.s[r.status]||0)+r.qty;x[r.bs=='Buy'?'buy':'sell']+=r.qty;x.n+=r.w??1;x.tot+=r.qty});
+ const list=[...m.values()];
+ if(['day','mon','yr'].includes(dims[0]))list.sort((a,b)=>a.keys.join().localeCompare(b.keys.join()));else list.sort((a,b)=>b.tot-a.tot);
+ const head=[...dims.map(d=>T(DIM[d])),T('Transaksi'),'Buy','Sell',...used.map(T),T('Total Lot'),T('Porsi %')];
+ const body=list.map(x=>[...x.keys,x.n,x.buy,x.sell,...used.map(s=>x.s[s]||0),x.tot,total?+(x.tot/total*100).toFixed(2):0]);
+ const foot=['TOTAL',...Array(dims.length-1).fill(''),cnt(data),sum(data.filter(r=>r.bs=='Buy')),sum(data.filter(r=>r.bs=='Sell')),...used.map(s=>sum(data.filter(r=>r.status==s))),total,total?100:0];
+ return {head,body,foot,n:dims.length}}
+const REPORTS=[['Produk','Produk',['prod']],['Produk','Produk x Member',['prod','cm']],
+ ['Per Member (CM)','Per Member',['cm']],['Per Member (CM)','Member x Produk',['cm','prod']],
+ ['Per Firm ID','Per Firm ID',['firm']],['Per Firm ID','Firm ID x Produk',['firm','prod']],['Per Firm ID','Member x Firm ID',['cm','firm']],
+ ['Per Kontrak','Per Kontrak',['prod','con']],['Per PA','Per PA',['cm','pa','firm']],
+ ['Per Periode','Tahunan',['yr']],['Per Periode','Bulanan',['mon']],['Per Periode','Harian',['day']]];
+const NOTIONAL=[['Notional Produk',['prod']],['Notional Kontrak',['prod','con']],['Notional Member',['cm']],['Notional Firm ID',['firm']],['Notional Bulanan',['mon']],['Notional Harian',['day']]];
+function notional(data,dims){const m=new Map(),tot=sumN(data),k=hasIdr(data);
+ data.forEach(r=>{const key=dims.map(d=>r[d]).join('\u0001');let x=m.get(key);if(!x){x={keys:dims.map(d=>r[d]),n:0,q:0,v:0,i:0};m.set(key,x)}x.n+=r.w??1;x.q+=r.qty;x.v+=r.amt||0;x.i+=(r.amt||0)*rateOf(r)});
+ const list=[...m.values()];if(['day','mon'].includes(dims[0]))list.sort((a,b)=>a.keys.join().localeCompare(b.keys.join()));else list.sort((a,b)=>b.v-a.v);
+ const row=(n,q,v,i)=>[n,q,+v.toFixed(2),...(k?[Math.round(i)]:[]),tot?+(v/tot*100).toFixed(2):0];
+ return {n:dims.length,head:[...dims.map(d=>T(DIM[d])),T('Transaksi'),T('Lot'),'Notional USD',...(k?['Notional IDR']:[]),T('Porsi %')],
+  body:list.map(x=>[...x.keys,...row(x.n,x.q,x.v,x.i)]),foot:['TOTAL',...Array(dims.length-1).fill(''),...row(cnt(data),sum(data),tot,sumIdr(data))]}}
+function rateTable(data){const days=[...new Set(data.map(r=>r.day))].sort();
+ return {n:2,head:[T('Tanggal'),lang=='en'?'Source':'Sumber','USD/IDR'],body:days.map(d=>{const v=rateOf({day:d});return [d,!v?'-':$('kmode').value!='manual'&&rates[d]?'Import':'Manual',v]}),foot:['','','']}}
+const table=t=>`<table><thead><tr>${t.head.map((h,i)=>`<th class="${i<t.n?'l':''}">${esc(h)}</th>`).join('')}</tr></thead><tbody>${t.body.map(r=>`<tr>${r.map((v,i)=>`<td class="${i<t.n?'l':''}">${i<t.n?esc(v):num(v)}</td>`).join('')}</tr>`).join('')}</tbody><tfoot><tr>${t.foot.map((v,i)=>`<td class="${i<t.n?'l':''}">${typeof v=='number'?num(v):v}</td>`).join('')}</tr></tfoot></table>`;
+
+function group(data,k,f='qty'){const m=new Map();data.forEach(r=>m.set(r[k],(m.get(r[k])||0)+(r[f]||0)));return [...m]}
+const unit=f=>f=='amt'?'USD':T('Lot');
+const label=(k,v)=>k=='status'?T(v):v;
+function bars(title,data,k,f='qty'){const g=group(data,k,f).sort((a,b)=>b[1]-a[1]),max=g[0]?.[1]||1,tot=g.reduce((s,x)=>s+x[1],0)||1;
+ return `<div class="card"><h3>${title}${g.length>12?` (${T('12 teratas')})`:''}</h3>${g.slice(0,12).map(([n,v])=>`<div class="bar" data-k="${k}" data-v="${esc(n)}" data-tip="${esc(label(k,n))}\n${num(v)} ${unit(f)} (${(v/tot*100).toFixed(1)}%)"><span>${esc(label(k,n))}</span><div><i style="width:${v/max*100}%"></i></div><em>${num(v)}</em></div>`).join('')||`<div class="muted">${T('Tidak ada data')}</div>`}</div>`}
+function columns(data,f='qty'){const k=new Set(data.map(r=>r.mon)).size>2?'mon':'day';const g=group(data,k,f).sort(),max=Math.max(1,...g.map(x=>x[1])),W=1000,w=(W-90)/Math.max(g.length,1),step=Math.ceil(g.length/12)||1;
+ const title=T(`Tren ${f=='amt'?'notional':'volume'} ${k=='mon'?'bulanan':'harian'}`);
+ return `<div class="card"><h3>${title}</h3><svg viewBox="0 0 ${W} 240" preserveAspectRatio="none"><text x="0" y="14">${num(max)}</text><text x="0" y="214">0</text>${g.map(([n,v],i)=>{const h=v/max*200,x=90+i*w;return `<rect x="${x+w*.15}" y="${210-h}" width="${Math.min(w*.7,90)}" height="${h}" data-k="${k}" data-v="${n}" data-tip="${n}\n${num(v)} ${unit(f)}"/>${i%step?'':`<text x="${x+w*.15}" y="228">${n}</text>`}`}).join('')}</svg></div>`}
+const card=(id,l,v,sub='')=>`<button class="card kpi ${pick==id?'sel':''}" data-kpi="${id}">${l}<b>${v}</b><span class="muted">${sub}</span></button>`;
+const panel=(title,t)=>`<div class="card"><h3>${title}</h3><div class="scroll">${table(t)}</div></div>`;
+const best=(data,k,f='qty')=>group(data,k,f).sort((a,b)=>b[1]-a[1])[0];
+
+function applyUI(){document.documentElement.lang=lang;document.body.classList.toggle('dark',dark);
+ $('bLang').textContent=lang=='id'?'🌐 English':'🌐 Indonesia';$('bSkin').textContent=dark?'☀️ Light':'🌙 Dark';
+ const set=(el,x)=>{el.firstChild.nodeValue=T(x)};
+ [['bImport','Import Trade Listing'],['bXls','Export Laporan Excel'],['bPdf','Export Laporan PDF'],['bJson','Backup JSON'],['bBackupX','Backup Excel'],['bClear','Hapus Data'],['bReset','Reset filter']].forEach(([i,x])=>$(i).textContent=T(x));
+ $('bFolder').textContent=folder?'Folder: '+folder.name:T('Pilih Folder Backup PC');
+ [['mode','Mode Periode'],['year','Tahun'],['month','Bulan'],['from','Dari'],['to','Sampai'],['f_prod','Produk'],['f_con','Kontrak'],].forEach(([i,x])=>set($(i).parentNode,x));
+ const en=lang=='en';set($('kmode').parentNode,en?'Rate source':'Sumber kurs');set($('kurs').parentNode,en?'Manual USD/IDR':'Kurs manual USD/IDR');
+ (en?['Import, else manual','Import only','Manual only']:['Import, jika kosong manual','Hanya import','Hanya manual']).forEach((x,i)=>$('kmode').options[i].text=x);
+ $('bKurs').textContent=en?'Import USD/IDR Rate':'Import Kurs USD/IDR';
+ ['Semua data','Tahunan','Bulanan','Periode (dari–sampai)'].forEach((x,i)=>$('mode').options[i].text=T(x));
+ ['cm','firm','pa','prod','con'].forEach(k=>{const o=$('f_'+k).options[0];if(o)o.text=T('Semua')});
+ $('kurs').placeholder=T('opsional');
+ [['algo','Menu Algo — status transaksi yang masuk hitungan volume'],['vol','Ringkasan angka volume']].forEach(([id,x])=>{const h=document.querySelector(`[data-toggle=${id}]`);h.innerHTML=`${shut[id]?'▸':'▾'} ${T(x)}<small>${T(shut[id]?'klik 2x untuk tampilkan':'klik 2x untuk sembunyikan')}</small>`;$('box_'+id).hidden=!!shut[id]});
+ $('algoNote').textContent=lang=='en'?EN.ALGO_NOTE+' NLT Transfer: NLT without Firm ID for the CMs listed above (position transfer booked as NLT). Expiry without Firm ID goes to the Firm ID holding the closed position (same CM, Sub Account, contract). Non-expiry without Firm ID is grouped as (Kosong).':'NLT Transfer: NLT tanpa Firm ID milik CM yang diisi di atas (position transfer lewat NLT). Status dari awalan Trade ID: MN=NLT, EP=Normal, SY=Expiry, PA=Position Transfer, RE=Reversal. Crosstrade: transaksi EP/MN berpasangan Buy–Sell dengan Sub Account, kontrak, tanggal, jam eksekusi, harga, dan lot yang identik; pasangan ini dipindah dari status asalnya ke Crosstrade. Expiry tanpa Firm ID dialokasikan ke Firm ID pemegang posisi yang ditutup (CM, Sub Account, kontrak sama). Non-expiry tanpa Firm ID masuk kelompok (Kosong).'}
+
+function firmNote(all){const en=lang=='en',part=(a,t)=>a.length?`${t}: ${num(cnt(a))} (${num(sum(a))} lot)`:'';
+ const t=[part(all.filter(r=>r.firm==UNALLOC),en?'Expiry with no matching position (counted, shown as "Belum teralokasi"; import earlier trade days)':'Expiry belum ketemu posisi pasangannya (tetap dihitung; import transaksi hari-hari sebelumnya)'),
+  part(all.filter(r=>r.firm=='(Kosong)'&&r.status!='Expiry'),en?'Non-expiry without Firm ID (grouped as (Kosong); counted follows Algo Menu)':'Non-expiry tanpa Firm ID (masuk kelompok (Kosong); dihitung sesuai Menu Algo)')].filter(Boolean).join('; ');
+ return t?'⚠ '+t+'.':''}
+function render(){const m=$('mode').value;document.querySelectorAll('[data-m]').forEach(e=>e.style.display=e.dataset.m==m?'':'none');
+ applyUI();const all=scope(),data=counted();
+ const noAmt=data.some(r=>r.amt==null),ccy=[...new Set(data.map(r=>r.ccy||'USD'))].filter(c=>c!='USD');
+ const warn=!rows.length?T('Belum ada data. Klik "Import Trade Listing" (CSV, Excel, atau file backup JSON).'):[noAmt?(lang=='en'?EN.NOAMT:'Sebagian transaksi belum punya nilai notional. Import ulang filenya untuk melengkapi.'):'',ccy.length?'⚠ Non-USD: '+ccy.join(', '):'',(hasIdr(data)||Object.keys(rates).length)&&noRate(data).length?(lang=='en'?'⚠ No USD/IDR rate for: ':'⚠ Belum ada kurs untuk tanggal: ')+noRate(data).join(', '):'',firmNote(all)].join(' ').trim();
+ $('info').textContent=warn;$('info').hidden=!warn;
+ $('algo').innerHTML=`<tr><th class="l">${T('Status')}</th><th>${T('Masuk hitungan')}</th><th>${T('Transaksi')}</th><th>${T('Lot')}</th><th>${T('Lot dihitung')}</th></tr>`+STATUS.map(s=>{const x=all.filter(r=>r.status==s),on=!off.has(s);return `<tr><td class="l"><b>${T(s)}</b></td><td><label><input type="checkbox" data-s="${s}" ${on?'checked':''}> ${T(on?'Ya':'Tidak')}</label></td><td>${num(cnt(x))}</td><td>${num(sum(x))}</td><td>${num(sum(x.filter(isIn)))}</td></tr>`}).join('');
+ $('nltCm').value=nltCm;$('nltText').textContent=lang=='en'?'NLT Transfer = NLT without Firm ID for these CMs (comma separated):':'NLT Transfer = NLT tanpa Firm ID milik CM (pisahkan dengan koma):';
+ const main=(d,l)=>{const x=best(data,d);return card(d,T(l),num(new Set(data.map(r=>r[d])).size),x?`${T('Terbesar')}: ${esc(x[0])} (${num(x[1])})`:'-')};
+ $('kpis').innerHTML=main('cm','CM / Member')+main('firm','Firm ID')+main('prod','Produk')+main('con','Kontrak')+main('pa','PA / Client')+card('nlt',lang=='en'?'NLT Volume (lots)':'Volume NLT (lot)',num(sum(all.filter(r=>r.status=='NLT'))),off.has('NLT')?(lang=='en'?'not counted in total':'tidak masuk total'):(lang=='en'?'counted in total':'masuk total'))+card('notional','Notional Value (USD)',num(sumN(data)),idrText(data));
+ $('kpis2').innerHTML=card('total',T('Total volume dihitung (lot)'),num(sum(data)))+card('skip',T('Lot tidak dihitung'),num(sum(all)-sum(data)))+card('trades',T('Transaksi dihitung'),num(cnt(data)));
+ let d='';
+ if(pick){let body='';
+  if(['cm','firm','prod','con','pa'].includes(pick))body=panel(`${T('Rincian')}: ${T(DIM[pick])}`,report(data,[pick]));
+  else if(pick=='notional')body=panel(`${T('Rincian')}: Notional Value`,notional(data,['prod']))+panel(T('Notional Member'),notional(data,['cm']));
+  else if(pick=='nlt'){const x=all.filter(r=>r.status=='NLT');body=[['cm'],['cm','prod'],['firm'],['prod','con']].map(d=>panel('NLT: '+d.map(k=>T(DIM[k])).join(' x '),report(x,d,['NLT']))).join('')}
+  else if(pick=='skip'){const x=all.filter(r=>!isIn(r)),g=group(x,'status');body=`<div class="card"><h3>${T('Lot tidak dihitung')}</h3>${g.map(([n,v])=>`<div>${T(n)}: <b>${num(v)}</b></div>`).join('')||T('Tidak ada data')}</div>`}
+  else body=panel(`${T('Rincian')}: ${T(pick=='total'?'Total volume dihitung (lot)':'Transaksi dihitung')}`,report(data,['prod','con']));
+  d=body+`<p><button data-close>✕ ${T('Tutup')}</button></p>`}
+ $('detail').innerHTML=d;
+ $('nav').innerHTML=TABS.map(t=>`<button data-t="${t}" class="${t==tab?'on':''}">${T(t)}</button>`).join('');
+ let h='';
+ if(tab=='Ringkasan')h=columns(data)+`<div class="grid">${[['Volume per produk','prod'],['Volume per member (CM)','cm'],['Volume per Firm ID','firm'],['Volume per kontrak','con'],['Volume per status','status'],['Volume per PA','pa']].map(([l,k])=>bars(T(l),data,k)).join('')}</div>`;
+ else if(tab=='Notional Value'){const v=sumN(data),x=best(data,'prod','amt'),y=best(data,'cm','amt');
+  h=`<div class="kpis">${card('notional','Total Notional USD',num(v),idrText(data))}${card('prod',T('Produk')+' - '+T('Terbesar'),x?esc(x[0]):'-',x?'USD '+num(x[1]):'')}${card('cm','Member - '+T('Terbesar'),y?esc(y[0]):'-',y?'USD '+num(y[1]):'')}${card('trades',T('Rata-rata per transaksi'),num(data.length?v/cnt(data):0),'USD')}</div>`+columns(data,'amt')+`<div class="grid">${[['Notional per produk','prod'],['Notional per member (CM)','cm'],['Notional per Firm ID','firm'],['Notional per kontrak','con']].map(([l,k])=>bars(T(l),data,k,'amt')).join('')}</div>`+NOTIONAL.map(r=>panel(T(r[0]),notional(data,r[1]))).join('')+panel('Kurs USD/IDR',rateTable(data))}
+ else if(tab=='Data Transaksi')h=`<div class="card"><div class="muted">${T('Menampilkan 500 pertama dari')} ${num(all.length)}</div><div class="scroll"><table><tr>${['Trade ID','Tanggal','Jam','CM','PA','Firm ID','Kontrak','B/S','Lot','Harga','Notional USD','Status','Dihitung'].map(x=>`<th class="l">${T(x)}</th>`).join('')}</tr>${all.slice(0,500).map(r=>`<tr>${[r.id,r.day,r.time,r.cm,r.pa,r.firm,r.con,r.bs,r.qty,r.price,r.amt==null?'-':num(r.amt),T(r.status),T(isIn(r)?'Ya':'Tidak')].map(v=>`<td class="l">${esc(v)}</td>`).join('')}</tr>`).join('')}</table></div></div>`;
+ else{const first=REPORTS.find(r=>r[0]==tab);h=`<div class="grid">${bars(T('Grafik')+' '+T(first[1]),data,first[2].at(-1))}</div>`+REPORTS.filter(r=>r[0]==tab).map(r=>panel(T(r[1]),report(data,r[2]))).join('')}
+ $('view').innerHTML=h}
+
+const stamp=()=>new Date().toLocaleString('sv').replace(/[: ]/g,'-');
+async function save(name,blob){if(folder){try{const w=await(await folder.getFileHandle(name,{create:true})).createWritable();await w.write(blob);await w.close();alert((lang=='en'?'Saved to backup folder: '+name:'Tersimpan di folder backup: '+name));return}catch{}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+const RAW=[['Trade ID','id'],['Trading Date','day'],['Trading Account Number','cm'],['Sub Account','pa'],['User Define 1','firm0'],['Contract Ticker','con'],['Parent Product','prod'],['B/S','bs'],['Quantity','qty'],['Trade Price','price'],['Execution Time','time'],['Contract/Premium Amount','amt'],['Traded Currency','ccy'],['Status','status']];
+const raw=l=>l.map(r=>Object.fromEntries(RAW.map(([h,k])=>[h,r[k]??''])));
+async function backupJSON(){try{const parts=[JSON.stringify({off:[...off],nltCm,rates,data:[]}).slice(0,-2)+'\n'];
+  for(let i=0;i<rows.length;i+=CHUNK){parts.push(new Blob([(i?',\n':'')+raw(rows.slice(i,i+CHUNK)).map(o=>JSON.stringify(o)).join(',\n')]));await working('Membuat backup JSON ','Building JSON backup ',`${num(Math.min(i+CHUNK,rows.length))} / ${num(rows.length)}`)}
+  parts.push('\n]}');busy();await save(`backup_volume_${stamp()}.json`,new Blob(parts,{type:'application/json'}))}
+ catch(e){alert('Backup JSON: '+e.message)}finally{busy()}}
+const xlsxBlob=wb=>new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})]);
+const sheet=(wb,name,aoa)=>{const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=Array(14).fill({wch:18});XLSX.utils.book_append_sheet(wb,ws,name)};
+const needLib=ok=>{if(!ok)alert((lang=='en'?'Export library not loaded. Check the internet connection, then reload the page.':'Library export belum termuat. Pastikan komputer terhubung internet, lalu muat ulang halaman.'));return ok};
+const meta=()=>[['NLT Transfer CM',nltCm||'-'],[lang=='en'?'Rate source':'Sumber kurs',$('kmode').selectedOptions[0].text+(manual()?` (manual ${num(manual())})`:'')],['Firm ID',lang=='en'?'Expiry follows the Firm ID of the closed position; non-expiry without Firm ID grouped as (Kosong)':'Expiry mengikuti Firm ID posisi yang ditutup; non-expiry tanpa Firm ID masuk kelompok (Kosong)'],[T('Periode'),periodText()],[T('Filter'),filterText()],[T('Status dihitung'),statusText()],[T('Volume'),T('Jumlah lot semua sisi (Buy + Sell)')]];
+const allReports=data=>[...REPORTS.map(r=>[T(r[1]),report(data,r[2])]),...NOTIONAL.map(r=>[T(r[0]),notional(data,r[1])])];
+function exportXls(){if(!needLib(window.XLSX))return;const wb=XLSX.utils.book_new(),data=counted();
+ sheet(wb,'Info',[[T('LAPORAN MARKET VOLUME')],...meta(),[T('Total Lot'),sum(data)],['Notional USD',sumN(data)]]);
+ allReports(data).forEach(([n,t])=>sheet(wb,n.slice(0,31),[t.head,...t.body,t.foot]));const rt=rateTable(data);sheet(wb,'Kurs USD-IDR',[rt.head,...rt.body]);
+ save(`Laporan_Volume_${stamp()}.xlsx`,xlsxBlob(wb))}
+const XLSX_URL='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+const WORKER=`let data=[];onmessage=e=>{const m=e.data;try{if(m.url){importScripts(m.url)}else if(m.rows){for(const r of m.rows)data.push(r)}
+ else{const wb=XLSX.utils.book_new(),N=200000;for(let i=0;i*N<data.length||i==0;i++){XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(data.slice(i*N,(i+1)*N),{dense:true}),i?'Data_'+(i+1):'Data')}
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(m.kurs),'Kurs');postMessage({file:XLSX.write(wb,{type:'array',bookType:'xlsx',compression:true})})}}catch(x){postMessage({error:x.message})}}`;
+async function backupXls(){let w;const fail=m=>alert((lang=='en'?'Excel backup failed (data too large or no internet). Use Backup JSON. ':'Backup Excel gagal (data terlalu besar atau tidak ada internet). Gunakan Backup JSON. ')+m);
+ try{w=new Worker(URL.createObjectURL(new Blob([WORKER],{type:'text/javascript'})));
+  const done=new Promise((ok,no)=>{w.onmessage=e=>e.data.error?no(new Error(e.data.error)):ok(e.data.file);w.onerror=e=>no(new Error(e.message))});done.catch(()=>{});
+  w.postMessage({url:XLSX_URL});
+  for(let i=0;i<rows.length;i+=CHUNK){w.postMessage({rows:raw(rows.slice(i,i+CHUNK))});await working('Menyiapkan backup Excel ','Preparing Excel backup ',`${num(Math.min(i+CHUNK,rows.length))} / ${num(rows.length)}`)}
+  w.postMessage({kurs:Object.entries(rates).map(([Date,Rate])=>({Date,Rate}))});
+  await working('Menulis file Excel, bisa beberapa menit…','Writing the Excel file, this can take minutes…');
+  const file=await done;busy();await save(`backup_volume_${stamp()}.xlsx`,new Blob([file]))}
+ catch(e){busy();fail(e.message)}finally{w?.terminate();busy()}}
+function exportPdf(){if(!needLib(window.jspdf))return;const doc=new window.jspdf.jsPDF({orientation:'landscape'}),data=counted();
+ doc.setFontSize(14);doc.text(T('LAPORAN MARKET VOLUME'),14,14);doc.setFontSize(8);let y=20;meta().forEach(m=>{doc.text(`${m[0]}: ${m[1]}`,14,y);y+=4.5});
+ allReports(data).forEach(([name,t])=>{const f=v=>typeof v=='number'?num(v):v;
+  let s=doc.lastAutoTable?doc.lastAutoTable.finalY+10:y+6;if(s>175){doc.addPage();s=16}
+  doc.setFontSize(10);doc.text(name,14,s);
+  doc.autoTable({startY:s+3,head:[t.head],body:t.body.map(x=>x.map((v,i)=>i<t.n?v:num(v))),foot:[t.foot.map(f)],showFoot:'lastPage',styles:{fontSize:7},headStyles:{fillColor:[20,69,34]},footStyles:{fillColor:[233,242,236],textColor:20}})});
+ save(`Laporan_Volume_${stamp()}.pdf`,doc.output('blob'))}
+
+$('bImport').onclick=()=>{$('file').value='';$('file').click()};
+$('file').onchange=e=>importFiles(e.target.files);
+$('bKurs').onclick=()=>{$('fileKurs').value='';$('fileKurs').click()};$('fileKurs').onchange=e=>e.target.files[0]&&importKurs(e.target.files[0]);
+$('nltCm').onchange=e=>{nltCm=e.target.value.trim();store('vt_nltcm',nltCm);classify();options();render()};
+$('bXls').onclick=exportXls;$('bPdf').onclick=exportPdf;$('bJson').onclick=backupJSON;$('bBackupX').onclick=backupXls;
+$('bFolder').onclick=async()=>{if(!window.showDirectoryPicker){alert((lang=='en'?'This browser cannot choose a folder. Use Chrome/Edge; otherwise files go to Downloads.':'Browser ini tidak mendukung pilih folder. Pakai Chrome/Edge; tanpa itu file masuk ke folder Download.'));return}
+ try{folder=await showDirectoryPicker({mode:'readwrite'});render()}catch{}};
+$('bClear').onclick=async()=>{if(confirm((lang=='en'?'Delete all data stored in the browser? Make sure you have a backup.':'Hapus semua data tersimpan di browser? Pastikan sudah backup.'))){rows=[];classify();await persist();options();render();busy()}};
+const reset=()=>{$('mode').value='all';['cm','firm','pa','prod','con'].forEach(k=>$('f_'+k).value='')};
+$('bReset').onclick=()=>{reset();render()};
+document.querySelector('.filters').onchange=render;
+$('bLang').onclick=()=>{lang=lang=='id'?'en':'id';store('vt_lang',lang);render()};
+$('bSkin').onclick=()=>{dark=!dark;store('vt_dark',dark?'1':'0');render()};
+document.querySelectorAll('[data-toggle]').forEach(h=>h.ondblclick=()=>{const id=h.dataset.toggle;shut[id]=!shut[id];store('vt_shut',JSON.stringify(shut));render()});
+document.querySelector('main').addEventListener('click',e=>{const c=e.target.closest('[data-kpi]');
+ if(c){pick=pick==c.dataset.kpi&&!c.closest('#view')?'':c.dataset.kpi;render();$('detail').scrollIntoView({behavior:'smooth',block:'nearest'})}
+ else if(e.target.closest('[data-close]')){pick='';render()}});
+$('algo').onchange=e=>{const s=e.target.dataset.s;if(!s)return;e.target.checked?off.delete(s):off.add(s);try{localStorage.setItem('vt_off',JSON.stringify([...off]))}catch{}render()};
+$('nav').onclick=e=>{if(e.target.dataset.t){tab=e.target.dataset.t;render()}};
+$('view').onclick=e=>{const t=e.target.closest('[data-k]');if(t){const k=t.dataset.k,v=t.dataset.v;
+  if(k=='mon'){$('mode').value='month';$('month').value=v}else if(k=='day'){$('mode').value='range';$('from').value=$('to').value=v}else if($('f_'+k))$('f_'+k).value=v;else return;
+  $('tip').style.display='none';render();return}
+ const th=e.target.closest('th');if(th&&th.closest('table').tBodies[0]){const tb=th.closest('table').tBodies[0],i=th.cellIndex,dir=th.dataset.d=th.dataset.d=='1'?'-1':'1';
+  const val=r=>r.cells[i].textContent;[...tb.rows].filter(r=>!r.querySelector('th')).sort((a,b)=>dir*val(a).localeCompare(val(b),'en',{numeric:true})).forEach(r=>tb.appendChild(r))}};
+document.onmousemove=e=>{const t=e.target.closest?.('[data-tip]'),p=$('tip');if(!t){p.style.display='none';return}p.textContent=t.dataset.tip;p.style.display='block';p.style.left=Math.min(e.clientX+12,innerWidth-p.offsetWidth-4)+'px';p.style.top=e.clientY+12+'px'};
+load().then(()=>{options();render();busy()});
+</script></body></html>
