@@ -6,6 +6,7 @@
 </script>
 
 
+
 <!doctype html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>
 <title>MCC Market Control Center</title>
@@ -57,9 +58,17 @@ h2{font-size:14px;margin:0 0 8px}
 </header>
 <div class="status" id="status" hidden><span id="statusMsg"></span><button id="statusX" aria-label="Close">×</button></div>
 <div class="card tools">
- <button class="btn pri" id="btnUp" data-i="upload"></button><button class="btn" id="btnAdd" data-i="addData"></button><input type="file" id="file" accept=".xls,.xlsx,.csv" multiple hidden>
+ <button class="btn pri" id="btnUp" data-i="upload"></button><button class="btn" id="btnAdd" data-i="addData"></button><input type="file" id="file" accept=".xls,.xlsx,.csv,.json" multiple hidden>
  <button class="btn" id="btnSample" data-i="sample"></button>
  <span class="lbl" data-i="range"></span><input type="date" id="dFrom"><span class="lbl">–</span><input type="date" id="dTo"><button class="btn" id="btnRange" data-i="clear"></button>
+</div>
+<div class="card tools" id="fsBar">
+ <span class="lbl" id="fsName"></span>
+ <button class="btn" id="btnFolder" data-i="fsPick"></button><button class="btn" id="btnFsSave" data-i="fsSave"></button>
+ <input type="date" id="fsFrom"><span class="lbl">–</span><input type="date" id="fsTo"><button class="btn" id="btnFsLoad" data-i="fsLoad"></button>
+ <button class="btn" id="btnArc" data-i="arcDl"></button>
+ <span class="lbl" data-i="lzo"></span><input id="lzo" style="width:44px" inputmode="decimal">
+ <span class="lbl" id="fsInfo"></span>
 </div>
 <div class="card tools">
  <button class="btn" id="btnNew" data-i="newChart"></button><button class="btn" id="btnAll" data-i="allChart"></button>
@@ -91,7 +100,7 @@ const L={id:{
  ins:'Kontrak',last:'Terakhir',chg:'Chg',chgp:'Chg %',hi:'High',lo:'Low',vol:'Volume',trades:'Trade',time:'Waktu',o:'Open',h:'High',l:'Low',c:'Close',
  parsing:'Membaca {f}…',loaded:'Total sekarang {tot} trade, {i} kontrak, {d} hari ({a} s/d {b}).',readFail:'Gagal membaca {f}.',missing:'Kolom tidak lengkap. Butuh kontrak, trade id, harga, volume, dan tanggal/waktu.',noRows:'Tidak ada baris trade yang valid.',
  sampleLoaded:'Data bawaan dimuat ({f}).',popBlocked:'Jendela pop-out diblokir browser. Izinkan pop-up untuk halaman ini.',popped:'dibuka di jendela terpisah',popBack:'Kembalikan',noXlsx:'Library Excel belum termuat (butuh internet); diunduh sebagai CSV.',
- note:'Metode: tiap Trade Id dihitung satu kali, juga lintas file saat digabung. Open = harga trade pertama pada interval, Close = terakhir, Volume = jumlah lot. Interval tanpa trade tidak ditampilkan. Bulanan dan tahunan dihitung per kalender per kontrak. Jangan menggabung file xls trade fill dan FO Trade Listing untuk hari yang sama, karena Trade Id-nya berbeda sehingga terhitung dua kali. Waktu mengikuti jam pada file.',
+ note:'Metode: tiap Trade Id dihitung satu kali, juga lintas file saat digabung. Open = harga trade pertama pada interval, Close = terakhir, Volume = jumlah lot. Interval tanpa trade tidak ditampilkan. Bulanan dan tahunan dihitung per kalender per kontrak. Trade fill dan FO Trade Listing aman digabung: keduanya dikenali lewat nomor transaksi bursa (Trade Id = Exchange Transaction ID) sehingga tidak terhitung dua kali. Jam FO Trade Listing (UTC) otomatis diubah ke WIB (+7, bisa diatur).',
  nodata:'Tidak ada data',tfs:{m1:'1 Menit',m5:'5 Menit',m15:'15 Menit',h1:'1 Jam',d:'Harian',M:'Bulanan',Y:'Tahunan'},bars:'bar',dupSkip:'sudah ada'},
  en:{
  sub:'Market price & activity monitoring from trade fill data',theme:'Theme',tLight:'Light',tDark:'Dark',upload:'Upload (replace data)',addData:'Add files (merge)',sample:'Sample data',
@@ -101,8 +110,10 @@ const L={id:{
  ins:'Contract',last:'Last',chg:'Chg',chgp:'Chg %',hi:'High',lo:'Low',vol:'Volume',trades:'Trades',time:'Time',o:'Open',h:'High',l:'Low',c:'Close',
  parsing:'Reading {f}…',loaded:'Total now {tot} trades, {i} contracts, {d} day(s) ({a} to {b}).',readFail:'Could not read {f}.',missing:'Missing columns. Need contract, trade id, price, volume and date/time.',noRows:'No valid trade rows.',
  sampleLoaded:'Sample data loaded ({f}).',popBlocked:'Pop-out window blocked by the browser. Allow pop-ups for this page.',popped:'open in a separate window',popBack:'Bring back',noXlsx:'Excel library not loaded (needs internet); downloaded as CSV.',
- note:'Method: each Trade Id is counted once, also across files when merging. Open = first trade price in the interval, Close = last, Volume = total lots. Intervals without trades are not shown. Monthly and yearly bars are calendar-based per contract. Do not merge a trade fill xls and an FO Trade Listing of the same day: their Trade Ids differ, so they would count twice. Times follow the clock in the file.',
+ note:'Method: each Trade Id is counted once, also across files when merging. Open = first trade price in the interval, Close = last, Volume = total lots. Intervals without trades are not shown. Monthly and yearly bars are calendar-based per contract. Trade fill and FO Trade Listing can be merged safely: both are matched by the exchange transaction number (Trade Id = Exchange Transaction ID), so nothing is counted twice. FO Trade Listing times (UTC) are converted to WIB (+7, adjustable).',
  nodata:'No data',tfs:{m1:'1 Minute',m5:'5 Minutes',m15:'15 Minutes',h1:'1 Hour',d:'Daily',M:'Monthly',Y:'Yearly'},bars:'bars',dupSkip:'already loaded'}};
+Object.assign(L.id,{fsPick:'📁 Pilih folder PC',fsSave:'Simpan ke folder',fsLoad:'Muat history dari folder',arcDl:'Unduh arsip (.json)',lzo:'Zona waktu listing UTC+',fsNone:'Folder PC belum dipilih',fsGrant:'klik "Simpan ke folder" atau "Muat history" untuk mengizinkan akses',fsHas:'{n} hari di folder ({a} … {b})',fsEmpty:'Folder belum berisi history',fsDenied:'Izin folder ditolak',fsNothing:'Tidak ada trade baru di folder untuk rentang ini ({n} hari dicek, semua sudah termuat).',fsSaved:'Disimpan ke folder: {d} hari, {n} trade.',fsLoaded:'History dari folder dimuat: +{n} trade dari {d} hari.',fsNoFs:'Browser ini tidak mendukung pilih folder (pakai Chrome/Edge di PC); gunakan Unduh arsip / Tambah file.',arcBad:'bukan file arsip MCC',arcLbl:'Arsip MCC'});
+Object.assign(L.en,{fsPick:'📁 Choose PC folder',fsSave:'Save to folder',fsLoad:'Load history from folder',arcDl:'Download archive (.json)',lzo:'Listing time zone UTC+',fsNone:'PC folder not chosen',fsGrant:'click "Save to folder" or "Load history" to grant access',fsHas:'{n} days in folder ({a} … {b})',fsEmpty:'Folder has no history yet',fsDenied:'Folder permission denied',fsNothing:'No new trades in the folder for this range ({n} days checked, all already loaded).',fsSaved:'Saved to folder: {d} days, {n} trades.',fsLoaded:'History loaded from folder: +{n} trades from {d} days.',fsNoFs:'This browser cannot pick a folder (use Chrome/Edge on PC); use Download archive / Add files.',arcBad:'not an MCC archive file',arcLbl:'MCC archive'});
 const $=id=>document.getElementById(id);
 let LANG='id',THEME='light',COLS=1,FILLS=[],BY={},SEEN=new Set(),RANGE=[-Infinity,Infinity],AGG={},PANELS=[],ACTIVE=null,PID=0;
 const TFS=[[60,'1m','m1'],[300,'5m','m5'],[900,'15m','m15'],[3600,'1h','h1'],[86400,'1D','d'],['M','1M','M'],['Y','1Y','Y']],TYPES=['candle','ohlc','line','area'];
@@ -118,16 +129,19 @@ function dayNum(v){const s=String(v).trim();let m;
  if(m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/))return Math.floor(Date.UTC(+m[3],+m[2]-1,+m[1])/864e5);return NaN}
 function secs(v){if(typeof v==='number'&&v>=0&&v<1)return Math.round(v*86400);
  const m=String(v).trim().match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);return m?(+m[1])*3600+(+m[2])*60+(+(m[3]||0)):NaN}
+let LZO=(()=>{try{const v=parseFloat(localStorage.getItem('mcc-lzo'));return isFinite(v)?v:7}catch(e){return 7}})();
 function parseObjs(objs,name,seen){
  if(!objs.length)return{error:t('noRows')};
  const by={};Object.keys(objs[0]).forEach(k=>by[norm(k)]=k);
  const pk=(...a)=>{for(const n of a)if(by[n])return by[n];return null};
- const cI=pk('instrumentid','contractticker'),cId=pk('tradeid'),cP=pk('price','tradeprice'),cV=pk('volume','qty','quantity'),
-  cD=pk('tradedate','tradingdate'),cT=pk('tradetime'),cE=pk('executiontime'),cS=cE?pk('bs'):null;
+ const cI=pk('instrumentid','contractticker'),cId0=pk('tradeid'),cX=pk('exchangetransactionid'),cP=pk('price','tradeprice'),cV=pk('volume','qty','quantity'),
+  cD=pk('tradedate','tradingdate'),cT=pk('tradetime'),cE=pk('executiontime'),cS=cE?pk('bs'):null,cK1=pk('checkstatus'),cK2=pk('postingstatus');
+ const cId=(cE&&cX)?cX:cId0;
  if(!cI||!cId||!cP||!cV||!(cE||(cD&&cT)))return{error:t('missing')};
  const out=[];
  for(const o of objs){
-  if(cS&&!/^b/i.test(String(o[cS]).trim()))continue; /* Trade Listing: Buy and Sell rows have different ids; count the Buy side once */
+  if(cS&&!/^b/i.test(String(o[cS]).trim()))continue; /* Trade Listing: tiap trade punya baris Buy & Sell; hitung sisi Buy sekali */
+  if(cE&&/cancel|reject|void|delet|revers/i.test(String(cK1?o[cK1]:'')+' '+String(cK2?o[cK2]:'')))continue;
   const id=String(o[cId]).trim();if(!id||seen.has(id))continue;
   let dn,sc;
   if(cE&&/\d/.test(String(o[cE]))){const s=String(o[cE]);dn=dayNum(s.split(' ')[0]);sc=secs(s.split(' ').slice(1).join(' '))}
@@ -136,9 +150,9 @@ function parseObjs(objs,name,seen){
   if(!isFinite(dn)||!isFinite(sc)||!isFinite(px)||!isFinite(vol)||vol<=0)continue;
   seen.add(id);
   const p=String(o[cI]).split('-'),ins=p.length>=4?p.slice(2).join('-'):String(o[cI]);
-  out.push([dn*86400+sc,ins,Math.round(px*1e6)/1e6,vol]);
+  out.push([dn*86400+sc+(cE?LZO*3600:0),ins,Math.round(px*1e6)/1e6,vol,id]);
  }
- return{fills:out,rows:objs.length,name};
+ return{fills:out,rows:objs.length,name,fmt:cE?'listing':'fill'};
 }
 function parseCSV(text){
  text=text.replace(/^﻿/,'');const rows=[];let r=[],f='',q=false;
@@ -312,7 +326,7 @@ function applyLang(){
 }
 function applyTheme(){document.documentElement.dataset.theme=THEME;PANELS.forEach(p=>{if(p.win)p.win.document.documentElement.dataset.theme=THEME});$('selTheme').value=THEME;try{localStorage.setItem('mcc-theme',THEME)}catch(e){}PANELS.forEach(draw)}
 $('selTheme').onchange=e=>{THEME=e.target.value;applyTheme()};
-$('segLang').querySelectorAll('button').forEach(b=>b.onclick=()=>{LANG=b.dataset.v;applyLang()});
+$('segLang').querySelectorAll('button').forEach(b=>b.onclick=()=>{LANG=b.dataset.v;applyLang();try{fsInfoUpd()}catch(e){}});
 $('segCols').querySelectorAll('button').forEach(b=>b.onclick=()=>{COLS=+b.dataset.v;layout()});
 $('statusX').onclick=()=>setStatus('');
 $('btnNew').onclick=()=>{if(!FILLS.length)return;const used=new Set(PANELS.map(p=>p.ins)),k=keysSorted().find(x=>!used.has(x))||(ACTIVE?ACTIVE.ins:keysSorted()[0]);addPanel(k,ACTIVE?ACTIVE.tf:300,ACTIVE?ACTIVE.type:'candle');if(COLS===1&&PANELS.length>1){COLS=2;layout()}renderTables()};
@@ -330,19 +344,58 @@ async function handleFiles(files,merge){
  if(!files.length)return;const seen=merge?SEEN:new Set();let all=[],msgs=[],bad=false;
  for(const f of files){
   setStatus(t('parsing',{f:f.name}));await new Promise(r=>setTimeout(r,20));
-  try{const objs=await readObjs(f),r=parseObjs(objs,f.name,seen);
+  try{let r;
+   if(/\.json$/i.test(f.name)){const j=JSON.parse(await f.text());if(!j||!Array.isArray(j.fills)){msgs.push(f.name+': '+t('arcBad'));bad=true;continue}r={fills:[],fmt:'archive'};for(const x of j.fills){if(x[4]&&!seen.has(x[4])){seen.add(x[4]);r.fills.push(x)}}}
+   else{const objs=await readObjs(f);r=parseObjs(objs,f.name,seen)}
    if(r.error){msgs.push(f.name+': '+r.error);bad=true;continue}
-   all=all.concat(r.fills);msgs.push(f.name+': +'+fmt(r.fills.length));
+   all=all.concat(r.fills);msgs.push(f.name+' ['+(r.fmt==='listing'?'F&O Listing':r.fmt==='archive'?t('arcLbl'):'Trade Fill')+']: +'+fmt(r.fills.length));
   }catch(e){msgs.push(t('readFail',{f:f.name})+(e.message==='xlsx'?' (Excel library)':''));bad=true}
  }
  if(!all.length&&!merge){setStatus(msgs.join(' | '),'err');return}
  SEEN=seen;setFills(all,'',merge);
+ if(FSH&&FILLS.some(x=>x[4]))fsSave(true,true);
  const mn=FILLS.length?FILLS[0][0]:0,mx=FILLS.length?FILLS[FILLS.length-1][0]:0,dset=new Set(FILLS.map(x=>Math.floor(x[0]/86400)));
  const ds=v=>new Date(v*1000).toISOString().slice(0,10);
  setStatus(msgs.join(' | ')+' → '+t('loaded',{tot:fmt(FILLS.length),i:Object.keys(BY).length,d:dset.size,a:ds(mn),b:ds(mx)}),bad?'err':'ok');
 }
 ['dragover','dragenter'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault()}));
 document.addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer.files.length)handleFiles([...e.dataTransfer.files],e.shiftKey&&false)});
+/* ---------- folder PC: simpan & muat history ---------- */
+const FSA=!!window.showDirectoryPicker,FDIR='MCC-Data';let FSH=null,FSIG={};
+const fsDb=()=>new Promise((ok,no)=>{const r=indexedDB.open('mcc-fs',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const fsGet=async k=>{try{const d=await fsDb();return await new Promise((ok,no)=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}catch(e){return null}};
+const fsSet=async(k,v)=>{try{const d=await fsDb();await new Promise((ok,no)=>{const tx=d.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=ok;tx.onerror=()=>no(tx.error)})}catch(e){}};
+const fsPerm=async ask=>{if(!FSH)return false;const o={mode:'readwrite'};try{let p=await FSH.queryPermission(o);if(p!=='granted'&&ask)p=await FSH.requestPermission(o);return p==='granted'}catch(e){return false}};
+const fsDir=async c=>{try{return await FSH.getDirectoryHandle(FDIR,{create:!!c})}catch(e){return null}};
+const dayKey=ts=>new Date(ts*1000).toISOString().slice(0,10);
+async function fsList(){const dh=await fsDir(false),out=[];if(!dh)return out;for await(const [n,fh] of dh.entries()){const m=/^fills-(\d{4}-\d{2}-\d{2})\.json$/.exec(n);if(m&&fh.kind==='file')out.push({d:m[1],h:fh})}return out.sort((a,b)=>a.d<b.d?-1:1)}
+async function fsInfoUpd(){const el=$('fsInfo');if(!FSA){$('fsName').textContent=t('fsNoFs');['btnFolder','btnFsSave','btnFsLoad','fsFrom','fsTo'].forEach(i=>$(i).style.display='none');return}
+ if(!FSH){$('fsName').textContent=t('fsNone');el.textContent='';return}$('fsName').textContent='📁 '+FSH.name+'/'+FDIR;
+ if(!(await fsPerm(false))){el.textContent=t('fsGrant');return}
+ const L=await fsList();el.textContent=L.length?t('fsHas',{n:L.length,a:L[0].d,b:L[L.length-1].d}):t('fsEmpty');if(L.length){if(!$('fsFrom').value)$('fsFrom').value=L[0].d;if(!$('fsTo').value)$('fsTo').value=L[L.length-1].d}}
+async function fsSave(ask,quiet){
+ if(!FSH)return;if(!(await fsPerm(ask))){if(!quiet)setStatus(t('fsDenied'),'err');else $('fsInfo').textContent=t('fsGrant');return}
+ const dh=await fsDir(true);if(!dh)return;const by={};for(const f of FILLS){if(!f[4])continue;(by[dayKey(f[0])]=by[dayKey(f[0])]||[]).push(f)}
+ let nd=0,nf=0;
+ for(const d of Object.keys(by).sort()){const arr=by[d],sig=arr.length+'|'+arr[arr.length-1][4];if(FSIG[d]===sig)continue;
+  let ex=[];try{const fh0=await dh.getFileHandle('fills-'+d+'.json');ex=(JSON.parse(await (await fh0.getFile()).text()).fills)||[]}catch(e){}
+  const ids=new Set(arr.map(x=>x[4])),add=ex.filter(x=>x[4]&&!ids.has(x[4])),merged=add.length?arr.concat(add).sort((a,b)=>a[0]-b[0]):arr;
+  const fh=await dh.getFileHandle('fills-'+d+'.json',{create:true}),w=await fh.createWritable();
+  await w.write(JSON.stringify({app:'mcc-dashboard',v:1,day:d,n:merged.length,savedAt:new Date().toISOString(),fills:merged}));await w.close();FSIG[d]=sig;nd++;nf+=merged.length}
+ if(!quiet||nd)setStatus(t('fsSaved',{d:nd,n:fmt(nf)}),'ok');fsInfoUpd()}
+async function fsLoad(){
+ if(!FSH)return;if(!(await fsPerm(true))){setStatus(t('fsDenied'),'err');return}
+ const from=$('fsFrom').value,to=$('fsTo').value,L=(await fsList()).filter(x=>(!from||x.d>=from)&&(!to||x.d<=to));
+ const add=[],days=new Set();let bad=0;
+ for(const x of L){try{const j=JSON.parse(await (await x.h.getFile()).text());for(const f of (j.fills||[])){if(f[4]&&!SEEN.has(f[4])){SEEN.add(f[4]);add.push(f);days.add(x.d)}}}catch(e){bad++}}
+ if(!add.length){setStatus(t('fsNothing',{n:L.length}),bad?'err':'ok');return}
+ setFills(add,'',true);setStatus(t('fsLoaded',{n:fmt(add.length),d:days.size}),'ok');fsInfoUpd()}
+$('btnFolder').onclick=async()=>{try{FSH=await window.showDirectoryPicker({mode:'readwrite'});await fsSet('dir',FSH);FSIG={};await fsInfoUpd();if(FILLS.some(x=>x[4]))fsSave(true,true)}catch(e){if(e.name!=='AbortError')setStatus(String(e.message||e),'err')}};
+$('btnFsSave').onclick=()=>FSH?fsSave(true,false):$('btnFolder').click();
+$('btnFsLoad').onclick=()=>FSH?fsLoad():$('btnFolder').click();
+$('btnArc').onclick=()=>{const f=FILLS.filter(x=>x[4]);if(!f.length){setStatus(t('noRows'),'err');return}dl(new Blob([JSON.stringify({app:'mcc-dashboard',v:1,savedAt:new Date().toISOString(),fills:f})],{type:'application/json'}),'mcc-archive_'+dayKey(f[0][0])+'_'+dayKey(f[f.length-1][0])+'.json')};
+$('lzo').value=LZO;$('lzo').onchange=e=>{const v=parseFloat(String(e.target.value).replace(',','.'));LZO=isFinite(v)?v:7;e.target.value=LZO;try{localStorage.setItem('mcc-lzo',LZO)}catch(x){}};
+(async()=>{if(FSA){FSH=(await fsGet('dir'))||null}await fsInfoUpd()})();
 /* ---------- export (active panel) ---------- */
 function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 const barRows=()=>ACTIVE.bars.map(x=>({Time:tfmt(x.t,ACTIVE.tf,true)+(typeof ACTIVE.tf==='number'&&ACTIVE.tf<86400?' '+new Date(x.t*1000).getUTCFullYear():''),Open:x.o,High:x.h,Low:x.l,Close:x.c,Volume:x.v,Trades:x.n}));
