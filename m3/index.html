@@ -29,6 +29,7 @@ select,.btn{font:inherit;color:var(--ink);background:var(--surface);border:1px s
 .seg button{font:inherit;background:var(--surface);color:var(--ink2);border:0;border-right:1px solid var(--line);padding:6px 10px;cursor:pointer}
 .seg button:last-child{border-right:0}.seg button.on{background:var(--accent);color:#fff}
 :root[data-theme=bloomberg] .seg button.on{color:#000}
+.stbar{width:160px;height:8px;border-radius:4px;background:var(--line);overflow:hidden}.stbar i{display:block;height:100%;width:1%;background:var(--accent)}.stbar.warn i{background:var(--dn)}
 .lbl{font-size:12px;color:var(--mute);margin-right:2px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:12px}
 .kpi .k{font-size:12px;color:var(--mute)}.kpi .v{font-size:19px;font-weight:600;font-family:var(--mono)}
@@ -58,12 +59,22 @@ h2{font-size:14px;margin:0 0 8px}
 </header>
 <div class="status" id="status" hidden><span id="statusMsg"></span><button id="statusX" aria-label="Close">×</button></div>
 <div class="card tools">
- <button class="btn pri" id="btnUp" data-i="upload"></button><button class="btn" id="btnAdd" data-i="addData"></button><input type="file" id="file" accept=".xls,.xlsx,.csv,.json" multiple hidden>
+ <button class="btn pri" id="btnUp" data-i="upImp"></button><button class="btn" id="btnAdd" data-i="addData" hidden></button><input type="file" id="file" accept=".xls,.xlsx,.csv,.json" multiple hidden>
+ <button class="btn" id="btnRefresh" data-i="dbRefresh"></button>
+ <button class="btn" id="btnBkExp" data-i="bkExp"></button><button class="btn" id="btnBkImp" data-i="bkImp"></button><input type="file" id="bkFile" accept=".json" hidden>
+ <button class="btn" id="btnDelPer" data-i="delPer"></button><button class="btn" id="btnDelAll" data-i="delAll"></button>
  <button class="btn" id="btnSample" data-i="sample"></button>
- <span class="lbl" data-i="range"></span><input type="date" id="dFrom"><span class="lbl">–</span><input type="date" id="dTo"><button class="btn" id="btnRange" data-i="clear"></button>
+ <div style="flex-basis:100%;font-size:12px"><div id="dbInfo" class="lbl"></div><div style="display:flex;gap:8px;align-items:center;margin-top:4px"><div class="stbar"><i id="stBar"></i></div><span class="lbl" id="stTxt"></span></div></div>
+</div>
+<div class="card tools" id="perBar">
+ <b class="lbl" data-i="perT" style="font-weight:600;color:var(--ink)"></b><input type="date" id="dFrom"><span class="lbl">–</span><input type="date" id="dTo">
+ <button class="btn" id="btnRefresh2" data-i="dbRefresh"></button>
+ <div class="seg" id="perBtns"><button data-v="">Semua</button><button data-v="last" data-i="perLast"></button><button data-v="7" data-i="per7"></button><button data-v="30" data-i="per30"></button><button data-v="mon" data-i="perMon"></button></div>
+ <span class="lbl" data-i="cutLbl"></span><input id="tdcut" style="width:40px" inputmode="decimal"><button class="btn" id="btnFix" data-i="fixBtn"></button>
+ <div class="hint" data-i="perHint" style="flex-basis:100%;margin:0"></div>
 </div>
 <div class="card tools" id="fsBar">
- <span class="lbl" id="fsName"></span>
+ <span class="lbl" id="fsName"></span><span class="lbl" data-i="fsPer"></span>
  <button class="btn" id="btnFolder" data-i="fsPick"></button><button class="btn" id="btnFsSave" data-i="fsSave"></button>
  <input type="date" id="fsFrom"><span class="lbl">–</span><input type="date" id="fsTo"><button class="btn" id="btnFsLoad" data-i="fsLoad"></button>
  <button class="btn" id="btnArc" data-i="arcDl"></button>
@@ -129,13 +140,14 @@ function dayNum(v){const s=String(v).trim();let m;
  if(m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/))return Math.floor(Date.UTC(+m[3],+m[2]-1,+m[1])/864e5);return NaN}
 function secs(v){if(typeof v==='number'&&v>=0&&v<1)return Math.round(v*86400);
  const m=String(v).trim().match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);return m?(+m[1])*3600+(+m[2])*60+(+(m[3]||0)):NaN}
+let TDCUT=(()=>{try{const v=parseFloat(localStorage.getItem('mcc-tdcut'));return isFinite(v)?v:6}catch(e){return 6}})();
 let LZO=(()=>{try{const v=parseFloat(localStorage.getItem('mcc-lzo'));return isFinite(v)?v:7}catch(e){return 7}})();
 function parseObjs(objs,name,seen){
  if(!objs.length)return{error:t('noRows')};
  const by={};Object.keys(objs[0]).forEach(k=>by[norm(k)]=k);
  const pk=(...a)=>{for(const n of a)if(by[n])return by[n];return null};
  const cI=pk('instrumentid','contractticker'),cId0=pk('tradeid'),cX=pk('exchangetransactionid'),cP=pk('price','tradeprice'),cV=pk('volume','qty','quantity'),
-  cD=pk('tradedate','tradingdate'),cT=pk('tradetime'),cE=pk('executiontime'),cS=cE?pk('bs'):null,cK1=pk('checkstatus'),cK2=pk('postingstatus');
+  cD=pk('tradedate','tradingdate'),cT=pk('tradetime'),cE=pk('executiontime'),cS=cE?pk('bs'):null,cTy=pk('tradetype','dealtype'),cTD=pk('tradingday'),cK1=pk('checkstatus'),cK2=pk('postingstatus');
  const cId=(cE&&cX)?cX:cId0;
  if(!cI||!cId||!cP||!cV||!(cE||(cD&&cT)))return{error:t('missing')};
  const out=[];
@@ -150,7 +162,9 @@ function parseObjs(objs,name,seen){
   if(!isFinite(dn)||!isFinite(sc)||!isFinite(px)||!isFinite(vol)||vol<=0)continue;
   seen.add(id);
   const p=String(o[cI]).split('-'),ins=p.length>=4?p.slice(2).join('-'):String(o[cI]);
-  out.push([dn*86400+sc+(cE?LZO*3600:0),ins,Math.round(px*1e6)/1e6,vol,id]);
+  let td=cTD?dayNum(o[cTD]):(cE&&cD?dayNum(o[cD]):NaN);const tsx=dn*86400+sc+(cE?LZO*3600:0);
+  if(!isFinite(td)&&cId0!==undefined)td=Math.floor((tsx-TDCUT*3600)/86400); /* tanpa kolom Trading Day: hari dagang mulai jam TDCUT */
+  out.push([tsx,ins,Math.round(px*1e6)/1e6,vol,id,isFinite(td)?(td*86400):null,cTy?String(o[cTy]||'').trim():'']);
  }
  return{fills:out,rows:objs.length,name,fmt:cE?'listing':'fill'};
 }
@@ -186,11 +200,12 @@ function initPanels(keys){PANELS.forEach(destroyPanel);PANELS=[];ACTIVE=null;if(
 const keysSorted=()=>Object.keys(BY).sort((a,b)=>sum(BY[b])-sum(BY[a]));
 function rows(ins){const a=BY[ins]||[];if(RANGE[0]===-Infinity&&RANGE[1]===Infinity)return a;
  let lo=0,hi=a.length;let l=0,h=a.length;while(l<h){const m=(l+h)>>1;if(a[m][0]<RANGE[0])l=m+1;else h=m}lo=l;l=lo;h=a.length;while(l<h){const m=(l+h)>>1;if(a[m][0]<=RANGE[1])l=m+1;else h=m}hi=l;return a.slice(lo,hi)}
-function bucket(ts,tf){if(typeof tf==='number')return Math.floor(ts/tf)*tf;const d=new Date(ts*1000);return tf==='M'?Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1)/1000:Date.UTC(d.getUTCFullYear(),0,1)/1000}
+function bucket(ts,tf,td){if(typeof tf==='number'&&!(tf>=86400&&td!=null))return Math.floor(ts/tf)*tf;if(td!=null)ts=td; /* D1/M/Y: pakai Trading Date, bukan tanggal kalender jam eksekusi */
+ if(typeof tf==='number')return Math.floor(ts/tf)*tf;const d=new Date(ts*1000);return tf==='M'?Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1)/1000:Date.UTC(d.getUTCFullYear(),0,1)/1000}
 function agg(ins,tf){
  const key=ins+'|'+tf+'|'+RANGE[0]+'|'+RANGE[1];if(AGG[key])return AGG[key];
  const out=[];let cur=null;
- for(const f of rows(ins)){const k=bucket(f[0],tf);
+ for(const f of rows(ins)){const k=bucket(f[0],tf,f[5]);
   if(!cur||cur.t!==k){cur={t:k,o:f[2],h:f[2],l:f[2],c:f[2],v:0,n:0};out.push(cur)}
   if(f[2]>cur.h)cur.h=f[2];if(f[2]<cur.l)cur.l=f[2];cur.c=f[2];cur.v+=f[3];cur.n++}
  return AGG[key]=out;
@@ -334,29 +349,36 @@ $('btnAll').onclick=()=>{if(!FILLS.length)return;const keys=keysSorted().slice(0
  PANELS.forEach(destroyPanel);PANELS=[];keys.forEach(k=>addPanel(k,tf,ty));COLS=keys.length>4?3:2;layout();setActive(PANELS[0]);renderTables()};
 $('gTf').onchange=e=>{const v=e.target.value;if(!v)return;const tf=isNaN(+v)?v:+v;PANELS.forEach(p=>{p.tf=tf;rebuildPanel(p)});e.target.value='';renderTables()};
 $('gType').onchange=e=>{const v=e.target.value;if(!v)return;PANELS.forEach(p=>{p.type=v;fillSelects(p);draw(p)});e.target.value=''};
-function applyRange(){const f=$('dFrom').value,to=$('dTo').value;RANGE=[f?Date.parse(f+'T00:00:00Z')/1000:-Infinity,to?Date.parse(to+'T23:59:59Z')/1000:Infinity];AGG={};refreshAll()}
-$('dFrom').onchange=$('dTo').onchange=applyRange;$('btnRange').onclick=()=>{$('dFrom').value='';$('dTo').value='';applyRange()};
+function applyRange(){if(DB&&STAT.n){loadPeriod(false);return}const f=$('dFrom').value,to=$('dTo').value;RANGE=[f?Date.parse(f+'T00:00:00Z')/1000:-Infinity,to?Date.parse(to+'T23:59:59Z')/1000:Infinity];AGG={};refreshAll()}
+$('dFrom').onchange=$('dTo').onchange=applyRange;
 let addMode=false;
-$('btnUp').onclick=()=>{addMode=false;$('file').click()};$('btnAdd').onclick=()=>{addMode=true;$('file').click()};
+$('btnUp').onclick=()=>{addMode=true;$('file').click()};$('btnAdd').onclick=()=>{addMode=true;$('file').click()};
 $('file').onchange=e=>{handleFiles([...e.target.files],addMode);e.target.value=''};
-$('btnSample').onclick=()=>{SEEN=new Set();setFills(SAMPLE.map(r=>r.slice()),SAMPLE_NAME,false);setStatus(t('sampleLoaded',{f:SAMPLE_NAME}),'ok')};
+$('btnSample').onclick=()=>{setFills(SAMPLE.map(r=>r.slice()),SAMPLE_NAME,false);setStatus(t('sampleLoaded',{f:SAMPLE_NAME}),'ok')};
 async function handleFiles(files,merge){
- if(!files.length)return;const seen=merge?SEEN:new Set();let all=[],msgs=[],bad=false;
+ if(!files.length)return;const seen=new Set();merge=true;let all=[],msgs=[],bad=false,restoredAny=false;
  for(const f of files){
   setStatus(t('parsing',{f:f.name}));await new Promise(r=>setTimeout(r,20));
   try{let r;
-   if(/\.json$/i.test(f.name)){const j=JSON.parse(await f.text());if(!j||!Array.isArray(j.fills)){msgs.push(f.name+': '+t('arcBad'));bad=true;continue}r={fills:[],fmt:'archive'};for(const x of j.fills){if(x[4]&&!seen.has(x[4])){seen.add(x[4]);r.fills.push(x)}}}
+   if(/\.json$/i.test(f.name)){const j=JSON.parse(await f.text());if(j&&j.app==='mcc-dashboard'&&j.v>=2&&Array.isArray(j.fills)){await bkRestore(j,f.name);restoredAny=true;continue}if(!j||!Array.isArray(j.fills)){msgs.push(f.name+': '+t('arcBad'));bad=true;continue}r={fills:[],fmt:'archive'};for(const x of j.fills){if(x[4]&&!seen.has(x[4])){seen.add(x[4]);r.fills.push(x)}}}
    else{const objs=await readObjs(f);r=parseObjs(objs,f.name,seen)}
    if(r.error){msgs.push(f.name+': '+r.error);bad=true;continue}
    all=all.concat(r.fills);msgs.push(f.name+' ['+(r.fmt==='listing'?'F&O Listing':r.fmt==='archive'?t('arcLbl'):'Trade Fill')+']: +'+fmt(r.fills.length));
   }catch(e){msgs.push(t('readFail',{f:f.name})+(e.message==='xlsx'?' (Excel library)':''));bad=true}
  }
- if(!all.length&&!merge){setStatus(msgs.join(' | '),'err');return}
- SEEN=seen;setFills(all,'',merge);
- if(FSH&&FILLS.some(x=>x[4]))fsSave(true,true);
- const mn=FILLS.length?FILLS[0][0]:0,mx=FILLS.length?FILLS[FILLS.length-1][0]:0,dset=new Set(FILLS.map(x=>Math.floor(x[0]/86400)));
- const ds=v=>new Date(v*1000).toISOString().slice(0,10);
- setStatus(msgs.join(' | ')+' → '+t('loaded',{tot:fmt(FILLS.length),i:Object.keys(BY).length,d:dset.size,a:ds(mn),b:ds(mx)}),bad?'err':'ok');
+ if(!all.length){if(!restoredAny)setStatus(msgs.join(' | ')+' → '+t('dbNoNew'),bad?'err':'ok');return}
+ if(DB){
+  try{const added=await dbAdd(all,files.map(f=>f.name).join(', '),'');
+   await dbStat();await dbIds();
+   let mn=Infinity,mx=-Infinity;for(const f of all){const d=f[5]!=null?f[5]:f[0];if(d<mn)mn=d;if(d>mx)mx=d}
+   const dmn=dayKey(mn),dmx=dayKey(mx),pf=$('dFrom').value,pt=$('dTo').value;
+   if((pf&&pf>dmn)||(pt&&pt<dmx)){$('dFrom').value=pf&&pf>dmn?dmn:pf;$('dTo').value=pt&&pt<dmx?dmx:pt}
+   await loadPeriod(false);dbInfoUpd();
+   if(FSH&&FILLS.some(x=>x[4]))fsSave(true,true);
+   setStatus(msgs.join(' | ')+' → '+t('dbSaved',{a:fmt(added),n:fmt(STAT.n),x:STAT.mn,y:STAT.mx})+(LASTFIX?' '+t('dbFixed',{n:fmt(LASTFIX)}):''),bad?'err':'ok')
+  }catch(e){setStatus(isQuota(e)?t('stFull'):t('dbErr',{e:e.message||e}),'err');dbInfoUpd()}
+  return}
+ setFills(all,'',true);setStatus(msgs.join(' | '),bad?'err':'ok');
 }
 ['dragover','dragenter'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault()}));
 document.addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer.files.length)handleFiles([...e.dataTransfer.files],e.shiftKey&&false)});
@@ -389,6 +411,7 @@ async function fsLoad(){
  const add=[],days=new Set();let bad=0;
  for(const x of L){try{const j=JSON.parse(await (await x.h.getFile()).text());for(const f of (j.fills||[])){if(f[4]&&!SEEN.has(f[4])){SEEN.add(f[4]);add.push(f);days.add(x.d)}}}catch(e){bad++}}
  if(!add.length){setStatus(t('fsNothing',{n:L.length}),bad?'err':'ok');return}
+ if(DB)try{await dbAdd(add,'folder PC','');await dbStat();dbInfoUpd()}catch(e){}
  setFills(add,'',true);setStatus(t('fsLoaded',{n:fmt(add.length),d:days.size}),'ok');fsInfoUpd()}
 $('btnFolder').onclick=async()=>{try{FSH=await window.showDirectoryPicker({mode:'readwrite'});await fsSet('dir',FSH);FSIG={};await fsInfoUpd();if(FILLS.some(x=>x[4]))fsSave(true,true)}catch(e){if(e.name!=='AbortError')setStatus(String(e.message||e),'err')}};
 $('btnFsSave').onclick=()=>FSH?fsSave(true,false):$('btnFolder').click();
@@ -409,6 +432,155 @@ $('btnXls').onclick=()=>{if(!ACTIVE||!ACTIVE.bars.length)return;if(typeof XLSX==
  dl(new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/octet-stream'}),fname('xlsx'))};
 $('btnPng').onclick=()=>{if(ACTIVE)ACTIVE.cv.toBlob(b=>dl(b,fname('png')))};
 $('btnPrint').onclick=()=>window.print();
+/* ---------- IndexedDB: penyimpanan lokal permanen (v2) ---------- */
+Object.assign(L.id,{dbFixed:'{n} trade diperbarui Hari Perdagangannya.',fixBtn:'🔧 Rapikan hari dagang',fixAsk:'Hitung ulang Hari Perdagangan untuk {n} trade lama yang belum punya Trading Day, memakai awal hari dagang jam {h}:00 WIB?\n(Trade yang di-import ulang dari file ber-kolom Trading Day otomatis akurat.)',fixDone:'{n} trade dirapikan.',perHint:'Periode memakai HARI PERDAGANGAN (Trading Day). Satu hari dagang bisa mencakup 2 tanggal kalender (mis. 06:00 s/d 04:59 esok hari) dan tetap tampil sebagai satu hari.',cutLbl:'Awal hari dagang (jam WIB)',fsPer:'Muat dari folder, tanggal:',upImp:'📥 Import Excel',dbRefresh:'🔄 Refresh Data',bkExp:'⬇ Export Backup',bkImp:'⬆ Restore Backup',delPer:'🗑 Hapus periode',delAll:'🗑 Hapus semua',
+ perT:'Periode chart',perAll:'Semua',perLast:'Hari terakhir',per7:'7 hari',per30:'30 hari',perMon:'Bulan ini',
+ dbOff:'IndexedDB tidak tersedia di browser ini; data hanya di memori (hilang saat ditutup).',dbErr:'IndexedDB gagal: {e}',
+ dbEmpty:'💾 IndexedDB: kosong. Import Excel untuk mulai menyimpan.',
+ dbInfo:'💾 {n} trade · {i} kontrak · {a} s/d {b} · Import terakhir: {li}',dbNever:'belum ada',
+ dbSaved:'Tersimpan ke IndexedDB: +{a} trade baru. Total {n} trade ({x} s/d {y}).',dbNoNew:'Tidak ada trade baru (semua sudah tersimpan atau tidak valid).',
+ dbLoaded:'Dibaca dari IndexedDB: {n} trade pada periode {p}.',dbPerEmpty:'Tidak ada data pada periode terpilih.',
+ stQuota:'⚠ Penyimpanan browser hampir penuh ({p}%). Export Backup lalu hapus data lama.',stFull:'Penyimpanan penuh — import dibatalkan, tidak ada data yang berubah. Export Backup lalu hapus data lama.',
+ stUse:'Penyimpanan: {u} dari {q} ({p}%)',stPers:'Persisten: ya',stNoPers:'Persisten: belum — browser bisa menghapus data bila ruang HP/PC penuh. Lakukan Export Backup berkala.',
+ bkDone:'Backup diunduh: {n} trade.',bkEmpty:'Tidak ada data untuk dibackup.',bkBad:'File backup tidak valid.',
+ bkAsk:'Restore backup: {n} trade ({a} s/d {b}), diekspor {t}.\n\nOK = GABUNG (tambah yang belum ada, data lama tetap aman)\nBatal = pilih opsi lain',
+ bkAsk2:'TIMPA semua data saat ini dengan isi backup?\nSemua data sekarang akan DIHAPUS lebih dulu.\n\nOK = timpa, Batal = batalkan restore',
+ bkOk:'Restore selesai ({m}): +{a} trade, total {n}.',bkMerge:'gabung',bkOver:'timpa',
+ delAsk:'Hapus {n} trade pada periode {p}? Tidak bisa dibatalkan. Disarankan Export Backup dulu.',delAskAll:'Hapus SEMUA {n} trade dari IndexedDB?\nKetik HAPUS untuk konfirmasi (disarankan Export Backup dulu).',
+ delDone:'{n} trade dihapus.',delNoPer:'Pilih tanggal periode dulu, atau pakai "Hapus semua".'});
+Object.assign(L.en,{dbFixed:'{n} trades got their Trading Day updated.',fixBtn:'🔧 Fix trading days',fixAsk:'Recompute Trading Day for {n} old trades that have none, using a trading-day start of {h}:00 local time?\n(Trades re-imported from files with a Trading Day column are exact automatically.)',fixDone:'{n} trades fixed.',perHint:'The period uses the TRADING DAY. One trading day can span 2 calendar dates (e.g. 06:00 to 04:59 next morning) and still shows as one day.',cutLbl:'Trading day starts (hour)',fsPer:'Load from folder, dates:',upImp:'📥 Import Excel',dbRefresh:'🔄 Refresh Data',bkExp:'⬇ Export Backup',bkImp:'⬆ Restore Backup',delPer:'🗑 Delete period',delAll:'🗑 Delete all',
+ perT:'Chart period',perAll:'All',perLast:'Last day',per7:'7 days',per30:'30 days',perMon:'This month',
+ dbOff:'IndexedDB is not available in this browser; data lives in memory only.',dbErr:'IndexedDB failed: {e}',
+ dbEmpty:'💾 IndexedDB: empty. Import Excel to start saving.',
+ dbInfo:'💾 {n} trades · {i} contracts · {a} to {b} · Last import: {li}',dbNever:'none yet',
+ dbSaved:'Saved to IndexedDB: +{a} new trades. Total {n} trades ({x} to {y}).',dbNoNew:'No new trades (all already stored or invalid).',
+ dbLoaded:'Read from IndexedDB: {n} trades for {p}.',dbPerEmpty:'No data in the selected period.',
+ stQuota:'⚠ Browser storage almost full ({p}%). Export a backup, then delete old data.',stFull:'Storage full — import cancelled, nothing changed. Export a backup, then delete old data.',
+ stUse:'Storage: {u} of {q} ({p}%)',stPers:'Persistent: yes',stNoPers:'Persistent: not yet — the browser may evict data when disk space is low. Export backups regularly.',
+ bkDone:'Backup downloaded: {n} trades.',bkEmpty:'Nothing to back up.',bkBad:'Invalid backup file.',
+ bkAsk:'Restore backup: {n} trades ({a} to {b}), exported {t}.\n\nOK = MERGE (add missing trades, existing data stays)\nCancel = more options',
+ bkAsk2:'OVERWRITE all current data with the backup?\nAll current data will be DELETED first.\n\nOK = overwrite, Cancel = abort restore',
+ bkOk:'Restore done ({m}): +{a} trades, total {n}.',bkMerge:'merge',bkOver:'overwrite',
+ delAsk:'Delete {n} trades in period {p}? This cannot be undone. Export a backup first.',delAskAll:'Delete ALL {n} trades from IndexedDB?\nType HAPUS to confirm (export a backup first).',
+ delDone:'{n} trades deleted.',delNoPer:'Pick period dates first, or use "Delete all".'});
+const DBN='mcc-dashboard-db',DBV=1;let DB=null,STAT={n:0,i:0,mn:null,mx:null,last:null};
+function dbOpen(){return new Promise((ok,no)=>{if(!window.indexedDB)return no(new Error('no-idb'));
+ const r=indexedDB.open(DBN,DBV);
+ r.onupgradeneeded=()=>{const d=r.result;
+  if(!d.objectStoreNames.contains('fills')){const s=d.createObjectStore('fills',{keyPath:'id'});s.createIndex('day','day');s.createIndex('ins','ins');s.createIndex('ts','ts');s.createIndex('day_ins',['day','ins']);s.createIndex('ty','ty')}
+  if(!d.objectStoreNames.contains('imports'))d.createObjectStore('imports',{keyPath:'id',autoIncrement:true});
+  if(!d.objectStoreNames.contains('meta'))d.createObjectStore('meta')};
+ r.onsuccess=()=>{r.result.onversionchange=()=>r.result.close();ok(r.result)};r.onerror=()=>no(r.error);r.onblocked=()=>no(new Error('blocked'))})}
+const rq=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const txd=(st,mode,fn)=>new Promise((ok,no)=>{const tx=DB.transaction(st,mode);let res;tx.oncomplete=()=>ok(res);tx.onerror=()=>no(tx.error);tx.onabort=()=>no(tx.error||new Error('abort'));try{res=fn(tx)}catch(e){try{tx.abort()}catch(x){}no(e)}});
+const isQuota=e=>e&&(e.name==='QuotaExceededError'||/quota/i.test(String(e.message)));
+const recOf=(f,imp)=>({id:String(f[4]),ts:f[0],ins:f[1],px:f[2],vol:f[3],td:f[5]==null?null:f[5],ty:f[6]||'',day:dayKey(f[5]!=null?f[5]:f[0]),imp:imp||0});
+const tupOf=r=>[r.ts,r.ins,r.px,r.vol,r.id,r.td,r.ty];
+async function dbIds(){SEEN=new Set(await txd(['fills'],'readonly',tx=>rq(tx.objectStore('fills').getAllKeys())))}
+async function dbStat(){
+ if(!DB)return;const o={n:0,i:0,mn:null,mx:null,last:null};
+ await txd(['fills','meta'],'readonly',tx=>{const s=tx.objectStore('fills');
+  s.count().onsuccess=e=>o.n=e.target.result;
+  s.index('day').openKeyCursor().onsuccess=e=>{const c=e.target.result;o.mn=c?c.key:null};
+  s.index('day').openKeyCursor(null,'prev').onsuccess=e=>{const c=e.target.result;o.mx=c?c.key:null};
+  s.index('ins').openKeyCursor(null,'nextunique').onsuccess=e=>{const c=e.target.result;if(c){o.i++;c.continue()}};
+  tx.objectStore('meta').get('lastImport').onsuccess=e=>o.last=e.target.result||null});
+ STAT=o}
+/* tulis atomik: satu transaksi per import; duplikat (id sama) dilewati */
+let LASTFIX=0;
+async function dbAdd(fills,label,fmtName){
+ let added=0,fixed=0,imp=0;
+ await txd(['fills','imports','meta'],'readwrite',tx=>{
+  const im=tx.objectStore('imports').add({name:label,at:Date.now(),rows:fills.length,fmt:fmtName||''});
+  im.onsuccess=()=>{imp=im.result;const s=tx.objectStore('fills');
+   for(const f of fills){const rec=recOf(f,imp),g=s.get(rec.id);
+    g.onsuccess=()=>{const ex=g.result;
+     if(!ex){const q=s.add(rec);q.onsuccess=()=>added++}
+     else if(rec.td!=null&&(ex.td==null||ex.td!==rec.td)){ex.td=rec.td;ex.day=rec.day;if(rec.ty)ex.ty=rec.ty;s.put(ex).onsuccess=()=>fixed++}}}
+   tx.objectStore('meta').put({at:Date.now(),name:label,rows:fills.length},'lastImport')}});
+ LASTFIX=fixed;return added}
+function perRange(){const f=$('dFrom').value,t2=$('dTo').value;return f&&t2?IDBKeyRange.bound(f,t2):f?IDBKeyRange.lowerBound(f):t2?IDBKeyRange.upperBound(t2):null}
+function perLabel(){const f=$('dFrom').value,t2=$('dTo').value;return !f&&!t2?t('perAll'):(f||'…')+' – '+(t2||'…')}
+async function loadPeriod(fresh){
+ if(!DB)return;const out=[];
+ await txd(['fills'],'readonly',tx=>{const q=tx.objectStore('fills').index('day').openCursor(perRange());q.onsuccess=()=>{const c=q.result;if(c){out.push(tupOf(c.value));c.continue()}}});
+ RANGE=[-Infinity,Infinity];AGG={};
+ if(!out.length){FILLS=[];BY={};if(STAT.n)setStatus(t('dbPerEmpty'),'err');refreshAll();return}
+ if(fresh||!PANELS.length){setFills(out,'',false)}else{FILLS=[];setFills(out,'',true)}
+ setStatus(t('dbLoaded',{n:fmt(out.length),p:perLabel()}),'ok')}
+const fmtB=b=>b>=1073741824?(b/1073741824).toFixed(2)+' GB':b>=1048576?(b/1048576).toFixed(1)+' MB':Math.round(b/1024)+' KB';
+async function dbInfoUpd(){
+ const el=$('dbInfo'),st=$('stTxt'),bar=$('stBar');if(!el)return;
+ if(!DB){el.textContent=t('dbOff');return}
+ const li=STAT.last?new Date(STAT.last.at).toLocaleString(LANG==='id'?'id-ID':'en-GB')+' ('+STAT.last.name+')':t('dbNever');
+ el.textContent=STAT.n?t('dbInfo',{n:fmt(STAT.n),i:STAT.i,a:STAT.mn,b:STAT.mx,li}):t('dbEmpty');
+ try{if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate(),p=e.quota?Math.round(e.usage/e.quota*1000)/10:0;
+  const pe=navigator.storage.persisted?await navigator.storage.persisted():false;
+  st.textContent=t('stUse',{u:fmtB(e.usage||0),q:fmtB(e.quota||0),p})+' · '+(pe?t('stPers'):t('stNoPers'));
+  bar.style.width=Math.min(100,Math.max(1,p))+'%';bar.parentNode.className='stbar'+(p>=80?' warn':'');
+  if(p>=80)setStatus(t('stQuota',{p}),'err')}}catch(x){}}
+async function dbRefreshAll(){await dbStat();await dbIds();await dbInfoUpd()}
+/* periode */
+function perPreset(k){if(!STAT.mx)return;const mx=STAT.mx,d=new Date(mx+'T00:00:00Z');let f='';
+ const sh=n=>{const x=new Date(d);x.setUTCDate(x.getUTCDate()-n);return x.toISOString().slice(0,10)};
+ if(k==='last')f=mx;else if(k==='7')f=sh(6);else if(k==='30')f=sh(29);else if(k==='mon')f=mx.slice(0,8)+'01';
+ $('dFrom').value=f;$('dTo').value=f?mx:'';applyRange()}
+document.querySelectorAll('#perBtns button').forEach(b=>b.onclick=()=>perPreset(b.dataset.v));
+/* backup / restore / hapus */
+async function bkExport(){
+ if(!DB||!STAT.n){setStatus(t('bkEmpty'),'err');return}
+ const parts=[];let buf=[],n=0;
+ const imports=await txd(['imports'],'readonly',tx=>rq(tx.objectStore('imports').getAll()));
+ await txd(['fills'],'readonly',tx=>{const q=tx.objectStore('fills').openCursor();q.onsuccess=()=>{const c=q.result;if(c){buf.push(JSON.stringify(c.value));n++;if(buf.length>=5000){parts.push(buf.join(',')+',');buf=[]}c.continue()}}});
+ if(buf.length)parts.push(buf.join(','));let last=parts.length?parts.pop():'';if(last.endsWith(','))last=last.slice(0,-1);parts.push(last);
+ const head='{"app":"mcc-dashboard","v":2,"exportedAt":'+JSON.stringify(new Date().toISOString())+',"db":{"name":"'+DBN+'","version":'+DBV+'},"count":'+n+',"from":'+JSON.stringify(STAT.mn)+',"to":'+JSON.stringify(STAT.mx)+',"meta":{"lastImport":'+JSON.stringify(STAT.last)+'},"imports":'+JSON.stringify(imports)+',"fills":[';
+ const d=new Date(),p2=x=>String(x).padStart(2,'0');
+ dl(new Blob([head].concat(parts,[']}']),{type:'application/json'}),'mcc-backup_'+d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+'_'+p2(d.getHours())+p2(d.getMinutes())+'.json');
+ setStatus(t('bkDone',{n:fmt(n)}),'ok')}
+async function bkRestore(j,name){
+ const fl=j.fills.filter(r=>r&&r.id!=null&&r.ts!=null&&r.ins);if(!fl.length){setStatus(name+': '+t('bkBad'),'err');return}
+ let mode=null;
+ if(confirm(t('bkAsk',{n:fmt(fl.length),a:j.from||'?',b:j.to||'?',t:j.exportedAt||'?'})))mode='merge';
+ else if(confirm(t('bkAsk2')))mode='over';
+ if(!mode)return;
+ try{let added=0;
+  await txd(['fills','imports','meta'],'readwrite',tx=>{const s=tx.objectStore('fills');
+   if(mode==='over'){s.clear();tx.objectStore('imports').clear()}
+   const im=tx.objectStore('imports');
+   for(const r of (j.imports||[])){const x=Object.assign({},r);delete x.id;im.add(x)}
+   for(const r of fl){const rec={id:String(r.id),ts:r.ts,ins:r.ins,px:r.px,vol:r.vol,td:r.td==null?null:r.td,ty:r.ty||'',day:r.day||dayKey(r.td!=null?r.td:r.ts),imp:r.imp||0};
+    const q=s.add(rec);q.onsuccess=()=>added++;q.onerror=e=>{e.preventDefault();e.stopPropagation()}}
+   tx.objectStore('meta').put({at:Date.now(),name:name+' (restore)',rows:fl.length},'lastImport')});
+  await dbRefreshAll();$('dFrom').value='';$('dTo').value='';await loadPeriod(true);
+  setStatus(t('bkOk',{m:mode==='over'?t('bkOver'):t('bkMerge'),a:fmt(added),n:fmt(STAT.n)}),'ok')
+ }catch(e){setStatus(isQuota(e)?t('stFull'):t('dbErr',{e:e.message||e}),'err');await dbRefreshAll()}}
+$('btnBkExp').onclick=()=>bkExport().catch(e=>setStatus(t('dbErr',{e:e.message||e}),'err'));
+$('btnBkImp').onclick=()=>$('bkFile').click();
+$('bkFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{const j=JSON.parse(await f.text());if(!(j&&j.app==='mcc-dashboard'&&j.v>=2&&Array.isArray(j.fills))){setStatus(f.name+': '+t('bkBad'),'err');return}await bkRestore(j,f.name)}catch(x){setStatus(f.name+': '+t('bkBad'),'err')}};
+async function delRange(rng){let n=0;await txd(['fills'],'readwrite',tx=>{const q=tx.objectStore('fills').index('day').openCursor(rng);q.onsuccess=()=>{const c=q.result;if(c){c.delete();n++;c.continue()}}});return n}
+$('btnDelPer').onclick=async()=>{if(!DB||!STAT.n)return;if(!$('dFrom').value&&!$('dTo').value){setStatus(t('delNoPer'),'err');return}
+ let c=0;await txd(['fills'],'readonly',tx=>{tx.objectStore('fills').index('day').count(perRange()).onsuccess=e=>c=e.target.result});
+ if(!c||!confirm(t('delAsk',{n:fmt(c),p:perLabel()})))return;
+ const n=await delRange(perRange());await dbRefreshAll();await loadPeriod(true);setStatus(t('delDone',{n:fmt(n)}),'ok')};
+$('btnDelAll').onclick=async()=>{if(!DB||!STAT.n)return;
+ const v=prompt(t('delAskAll',{n:fmt(STAT.n)}));if(v==null||v.trim().toUpperCase()!=='HAPUS')return;
+ await txd(['fills','imports','meta'],'readwrite',tx=>{tx.objectStore('fills').clear();tx.objectStore('imports').clear();tx.objectStore('meta').clear()});
+ SEEN=new Set();await dbRefreshAll();FILLS=[];BY={};AGG={};refreshAll();setStatus(t('delDone',{n:fmt(STAT.n)}),'ok')};
+$('btnFix').onclick=async()=>{if(!DB)return;const ids=[];await txd(['fills'],'readonly',tx=>{const q=tx.objectStore('fills').openCursor();q.onsuccess=()=>{const c=q.result;if(c){if(c.value.td==null)ids.push(c.key);c.continue()}}});
+ if(!ids.length){setStatus(t('fixDone',{n:0}),'ok');return}if(!confirm(t('fixAsk',{n:fmt(ids.length),h:TDCUT})))return;let n=0;
+ await txd(['fills'],'readwrite',tx=>{const q=tx.objectStore('fills').openCursor();q.onsuccess=()=>{const c=q.result;if(c){const r=c.value;if(r.td==null){r.td=Math.floor((r.ts-TDCUT*3600)/86400)*86400;r.day=dayKey(r.td);c.update(r);n++}c.continue()}}});
+ await dbRefreshAll();await loadPeriod(true);setStatus(t('fixDone',{n:fmt(n)}),'ok')};
+$('tdcut').value=TDCUT;$('tdcut').onchange=e=>{const v=parseFloat(String(e.target.value).replace(',','.'));TDCUT=isFinite(v)?v:6;e.target.value=TDCUT;try{localStorage.setItem('mcc-tdcut',TDCUT)}catch(x){}};
+$('btnRefresh2').onclick=$('btnRefresh').onclick=async()=>{if(!DB)return;await dbRefreshAll();await loadPeriod(false)};
+/* boot */
+(async()=>{
+ try{DB=await dbOpen()}catch(e){DB=null;setStatus(e.message==='no-idb'?t('dbOff'):t('dbErr',{e:e.message||e}),'err');dbInfoUpd();return}
+ try{if(navigator.storage&&navigator.storage.persist&&!(await navigator.storage.persisted()))await navigator.storage.persist()}catch(e){}
+ await dbRefreshAll();
+ if(STAT.n){if(STAT.n>400000&&STAT.mx){const d=new Date(STAT.mx+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-29);$('dFrom').value=d.toISOString().slice(0,10);$('dTo').value=STAT.mx}
+  await loadPeriod(true)}
+ dbInfoUpd()})();
 /* ---------- init ---------- */
 try{const s=localStorage.getItem('mcc-theme');if(s)THEME=s}catch(e){}
 applyTheme();applyLang();layout();
