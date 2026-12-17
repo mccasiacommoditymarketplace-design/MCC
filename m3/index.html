@@ -70,6 +70,8 @@ h2{font-size:14px;margin:0 0 8px}
  <b class="lbl" data-i="perT" style="font-weight:600;color:var(--ink)"></b><input type="date" id="dFrom"><span class="lbl">–</span><input type="date" id="dTo">
  <button class="btn" id="btnRefresh2" data-i="dbRefresh"></button>
  <div class="seg" id="perBtns"><button data-v="">Semua</button><button data-v="last" data-i="perLast"></button><button data-v="7" data-i="per7"></button><button data-v="30" data-i="per30"></button><button data-v="mon" data-i="perMon"></button></div>
+ <span class="lbl" data-i="cntLbl"></span><select id="cntMode"><option value="1" data-i="cnt1"></option><option value="2" data-i="cnt2"></option></select>
+ <details id="algoBox" style="position:relative"><summary class="btn"><span data-i="algoBtn"></span><span id="algoOff"></span></summary><div id="algoList" class="card" style="position:absolute;z-index:30;min-width:300px;margin:4px 0 0;padding:10px"></div></details>
  <span class="lbl" data-i="cutLbl"></span><input id="tdcut" style="width:40px" inputmode="decimal"><button class="btn" id="btnFix" data-i="fixBtn"></button>
  <div class="hint" data-i="perHint" style="flex-basis:100%;margin:0"></div>
 </div>
@@ -126,7 +128,7 @@ const L={id:{
 Object.assign(L.id,{fsPick:'📁 Pilih folder PC',fsSave:'Simpan ke folder',fsLoad:'Muat history dari folder',arcDl:'Unduh arsip (.json)',lzo:'Zona waktu listing UTC+',fsNone:'Folder PC belum dipilih',fsGrant:'klik "Simpan ke folder" atau "Muat history" untuk mengizinkan akses',fsHas:'{n} hari di folder ({a} … {b})',fsEmpty:'Folder belum berisi history',fsDenied:'Izin folder ditolak',fsNothing:'Tidak ada trade baru di folder untuk rentang ini ({n} hari dicek, semua sudah termuat).',fsSaved:'Disimpan ke folder: {d} hari, {n} trade.',fsLoaded:'History dari folder dimuat: +{n} trade dari {d} hari.',fsNoFs:'Browser ini tidak mendukung pilih folder (pakai Chrome/Edge di PC); gunakan Unduh arsip / Tambah file.',arcBad:'bukan file arsip MCC',arcLbl:'Arsip MCC'});
 Object.assign(L.en,{fsPick:'📁 Choose PC folder',fsSave:'Save to folder',fsLoad:'Load history from folder',arcDl:'Download archive (.json)',lzo:'Listing time zone UTC+',fsNone:'PC folder not chosen',fsGrant:'click "Save to folder" or "Load history" to grant access',fsHas:'{n} days in folder ({a} … {b})',fsEmpty:'Folder has no history yet',fsDenied:'Folder permission denied',fsNothing:'No new trades in the folder for this range ({n} days checked, all already loaded).',fsSaved:'Saved to folder: {d} days, {n} trades.',fsLoaded:'History loaded from folder: +{n} trades from {d} days.',fsNoFs:'This browser cannot pick a folder (use Chrome/Edge on PC); use Download archive / Add files.',arcBad:'not an MCC archive file',arcLbl:'MCC archive'});
 const $=id=>document.getElementById(id);
-let LANG='id',THEME='light',COLS=1,FILLS=[],BY={},SEEN=new Set(),RANGE=[-Infinity,Infinity],AGG={},PANELS=[],ACTIVE=null,PID=0;
+let LANG='id',THEME='light',COLS=1,FILLS=[],RAW=[],BY={},SEEN=new Set(),RANGE=[-Infinity,Infinity],AGG={},PANELS=[],ACTIVE=null,PID=0;
 const TFS=[[60,'1m','m1'],[300,'5m','m5'],[900,'15m','m15'],[3600,'1h','h1'],[86400,'1D','d'],['M','1M','M'],['Y','1Y','Y']],TYPES=['candle','ohlc','line','area'];
 const t=(k,p)=>{let s=(L[LANG][k]||k);if(p)for(const x in p)s=s.replace('{'+x+'}',p[x]);return s};
 const fmt=n=>n==null||isNaN(n)?'-':Number(n).toLocaleString(LANG==='id'?'id-ID':'en-US',{maximumFractionDigits:6});
@@ -164,7 +166,7 @@ function parseObjs(objs,name,seen){
   const p=String(o[cI]).split('-'),ins=p.length>=4?p.slice(2).join('-'):String(o[cI]);
   let td=cTD?dayNum(o[cTD]):(cE&&cD?dayNum(o[cD]):NaN);const tsx=dn*86400+sc+(cE?LZO*3600:0);
   if(!isFinite(td)&&cId0!==undefined)td=Math.floor((tsx-TDCUT*3600)/86400); /* tanpa kolom Trading Day: hari dagang mulai jam TDCUT */
-  out.push([tsx,ins,Math.round(px*1e6)/1e6,vol,id,isFinite(td)?(td*86400):null,cTy?String(o[cTy]||'').trim():'']);
+  out.push([tsx,ins,Math.round(px*1e6)/1e6,vol,id,isFinite(td)?(td*86400):null,String(o[cId0||cId]||'').trim().slice(0,2).toUpperCase()+'|'+(cTy?String(o[cTy]||'').trim():'')]);
  }
  return{fills:out,rows:objs.length,name,fmt:cE?'listing':'fill'};
 }
@@ -188,13 +190,18 @@ function setStatus(m,k){const s=$('status');s.hidden=!m;s.className='status'+(k?
 /* ---------- data ---------- */
 const sum=a=>{let s=0;for(const x of a)s+=x[3];return s};
 const D2=n=>String(n).padStart(2,'0');
+/* ---- status/Algo (dari prefix Trade ID, sama seperti dashboard Market Volume) & mode hitung ---- */
+const PFX={MN:'NLT',EP:'Normal',SY:'Expiry',PA:'Position Transfer',RE:'Reversal'},STS=['Normal','NLT','Expiry','Position Transfer','Reversal','Lainnya','Tanpa kode'];
+let OFF=new Set(),CNT=1;try{OFF=new Set(JSON.parse(localStorage.getItem('mcc-off'))||[]);CNT=localStorage.getItem('mcc-cnt')=='2'?2:1}catch(e){}
+const stOf=f=>{const y=String(f[6]||''),i=y.indexOf('|');return i<0?'Tanpa kode':(PFX[y.slice(0,i)]||'Lainnya')};
+function applyFilter(){const o=OFF.size;FILLS=RAW.filter(f=>!o||!OFF.has(stOf(f)));if(CNT==2)FILLS=FILLS.map(f=>{const g=f.slice();g[3]=f[3]*2;return g})}
 function setFills(fills,name,keep){
- FILLS=keep?FILLS.concat(fills):fills.slice();
- FILLS.sort((a,b)=>a[0]-b[0]);BY={};AGG={};
+ RAW=keep?RAW.concat(fills):fills.slice();
+ RAW.sort((a,b)=>a[0]-b[0]);applyFilter();BY={};AGG={};
  for(const f of FILLS)(BY[f[1]]=BY[f[1]]||[]).push(f);
  const keys=Object.keys(BY).sort((a,b)=>sum(BY[b])-sum(BY[a]));
  if(!PANELS.length||!keep)initPanels(keys);else PANELS.forEach(p=>{if(!BY[p.ins])p.ins=keys[0]});
- refreshAll();
+ refreshAll();algoUpd();
 }
 function initPanels(keys){PANELS.forEach(destroyPanel);PANELS=[];ACTIVE=null;if(keys.length)addPanel(keys[0])}
 const keysSorted=()=>Object.keys(BY).sort((a,b)=>sum(BY[b])-sum(BY[a]));
@@ -333,7 +340,7 @@ function onMove(p,e){
 }
 /* ---------- UI ---------- */
 function applyLang(){
- document.documentElement.lang=LANG;document.querySelectorAll('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));
+ document.documentElement.lang=LANG;document.querySelectorAll('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));if(typeof algoUpd==='function')algoUpd();
  $('segLang').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===LANG));
  $('gTf').innerHTML='<option value="">—</option>'+TFS.map(x=>`<option value="${x[0]}">${x[1]} · ${t('tfs')[x[2]]}</option>`).join('');
  $('gType').innerHTML='<option value="">—</option>'+TYPES.map(k=>`<option value="${k}">${t(k)}</option>`).join('');
@@ -374,7 +381,7 @@ async function handleFiles(files,merge){
    const dmn=dayKey(mn),dmx=dayKey(mx),pf=$('dFrom').value,pt=$('dTo').value;
    if((pf&&pf>dmn)||(pt&&pt<dmx)){$('dFrom').value=pf&&pf>dmn?dmn:pf;$('dTo').value=pt&&pt<dmx?dmx:pt}
    await loadPeriod(false);dbInfoUpd();
-   if(FSH&&FILLS.some(x=>x[4]))fsSave(true,true);
+   if(FSH&&RAW.some(x=>x[4]))fsSave(true,true);
    setStatus(msgs.join(' | ')+' → '+t('dbSaved',{a:fmt(added),n:fmt(STAT.n),x:STAT.mn,y:STAT.mx})+(LASTFIX?' '+t('dbFixed',{n:fmt(LASTFIX)}):''),bad?'err':'ok')
   }catch(e){setStatus(isQuota(e)?t('stFull'):t('dbErr',{e:e.message||e}),'err');dbInfoUpd()}
   return}
@@ -397,7 +404,7 @@ async function fsInfoUpd(){const el=$('fsInfo');if(!FSA){$('fsName').textContent
  const L=await fsList();el.textContent=L.length?t('fsHas',{n:L.length,a:L[0].d,b:L[L.length-1].d}):t('fsEmpty');if(L.length){if(!$('fsFrom').value)$('fsFrom').value=L[0].d;if(!$('fsTo').value)$('fsTo').value=L[L.length-1].d}}
 async function fsSave(ask,quiet){
  if(!FSH)return;if(!(await fsPerm(ask))){if(!quiet)setStatus(t('fsDenied'),'err');else $('fsInfo').textContent=t('fsGrant');return}
- const dh=await fsDir(true);if(!dh)return;const by={};for(const f of FILLS){if(!f[4])continue;(by[dayKey(f[0])]=by[dayKey(f[0])]||[]).push(f)}
+ const dh=await fsDir(true);if(!dh)return;const by={};for(const f of RAW){if(!f[4])continue;(by[dayKey(f[0])]=by[dayKey(f[0])]||[]).push(f)}
  let nd=0,nf=0;
  for(const d of Object.keys(by).sort()){const arr=by[d],sig=arr.length+'|'+arr[arr.length-1][4];if(FSIG[d]===sig)continue;
   let ex=[];try{const fh0=await dh.getFileHandle('fills-'+d+'.json');ex=(JSON.parse(await (await fh0.getFile()).text()).fills)||[]}catch(e){}
@@ -413,10 +420,10 @@ async function fsLoad(){
  if(!add.length){setStatus(t('fsNothing',{n:L.length}),bad?'err':'ok');return}
  if(DB)try{await dbAdd(add,'folder PC','');await dbStat();dbInfoUpd()}catch(e){}
  setFills(add,'',true);setStatus(t('fsLoaded',{n:fmt(add.length),d:days.size}),'ok');fsInfoUpd()}
-$('btnFolder').onclick=async()=>{try{FSH=await window.showDirectoryPicker({mode:'readwrite'});await fsSet('dir',FSH);FSIG={};await fsInfoUpd();if(FILLS.some(x=>x[4]))fsSave(true,true)}catch(e){if(e.name!=='AbortError')setStatus(String(e.message||e),'err')}};
+$('btnFolder').onclick=async()=>{try{FSH=await window.showDirectoryPicker({mode:'readwrite'});await fsSet('dir',FSH);FSIG={};await fsInfoUpd();if(RAW.some(x=>x[4]))fsSave(true,true)}catch(e){if(e.name!=='AbortError')setStatus(String(e.message||e),'err')}};
 $('btnFsSave').onclick=()=>FSH?fsSave(true,false):$('btnFolder').click();
 $('btnFsLoad').onclick=()=>FSH?fsLoad():$('btnFolder').click();
-$('btnArc').onclick=()=>{const f=FILLS.filter(x=>x[4]);if(!f.length){setStatus(t('noRows'),'err');return}dl(new Blob([JSON.stringify({app:'mcc-dashboard',v:1,savedAt:new Date().toISOString(),fills:f})],{type:'application/json'}),'mcc-archive_'+dayKey(f[0][0])+'_'+dayKey(f[f.length-1][0])+'.json')};
+$('btnArc').onclick=()=>{const f=RAW.filter(x=>x[4]);if(!f.length){setStatus(t('noRows'),'err');return}dl(new Blob([JSON.stringify({app:'mcc-dashboard',v:1,savedAt:new Date().toISOString(),fills:f})],{type:'application/json'}),'mcc-archive_'+dayKey(f[0][0])+'_'+dayKey(f[f.length-1][0])+'.json')};
 $('lzo').value=LZO;$('lzo').onchange=e=>{const v=parseFloat(String(e.target.value).replace(',','.'));LZO=isFinite(v)?v:7;e.target.value=LZO;try{localStorage.setItem('mcc-lzo',LZO)}catch(x){}};
 (async()=>{if(FSA){FSH=(await fsGet('dir'))||null}await fsInfoUpd()})();
 /* ---------- export (active panel) ---------- */
@@ -433,7 +440,7 @@ $('btnXls').onclick=()=>{if(!ACTIVE||!ACTIVE.bars.length)return;if(typeof XLSX==
 $('btnPng').onclick=()=>{if(ACTIVE)ACTIVE.cv.toBlob(b=>dl(b,fname('png')))};
 $('btnPrint').onclick=()=>window.print();
 /* ---------- IndexedDB: penyimpanan lokal permanen (v2) ---------- */
-Object.assign(L.id,{dbFixed:'{n} trade diperbarui Hari Perdagangannya.',fixBtn:'🔧 Rapikan hari dagang',fixAsk:'Hitung ulang Hari Perdagangan untuk {n} trade lama yang belum punya Trading Day, memakai awal hari dagang jam {h}:00 WIB?\n(Trade yang di-import ulang dari file ber-kolom Trading Day otomatis akurat.)',fixDone:'{n} trade dirapikan.',perHint:'Periode memakai HARI PERDAGANGAN (Trading Day). Satu hari dagang bisa mencakup 2 tanggal kalender (mis. 06:00 s/d 04:59 esok hari) dan tetap tampil sebagai satu hari.',cutLbl:'Awal hari dagang (jam WIB)',fsPer:'Muat dari folder, tanggal:',upImp:'📥 Import Excel',dbRefresh:'🔄 Refresh Data',bkExp:'⬇ Export Backup',bkImp:'⬆ Restore Backup',delPer:'🗑 Hapus periode',delAll:'🗑 Hapus semua',
+Object.assign(L.id,{cntLbl:'Hitung volume',cnt1:'Traded (bursa: tiap trade 1x)',cnt2:'Sisi beli + jual (2x)',algoBtn:'⚙ Algo',algoT:'Menu Algo — status trade yang masuk volume chart',algoNote:'Status dari prefix Trade ID: EP=Normal, MN=NLT, SY=Expiry, PA=Position Transfer, RE=Reversal. "Tanpa kode" = data lama; import ulang file-nya agar status terisi. (Crosstrade/NLT Transfer ada di dashboard Market Volume karena butuh CM/PA/Firm ID.)',algoCnt:'Dicount: {a} dari {b} lot · Excluded: {x}',algoAll:'Semua',algoNone:'Kosongkan',dbFixed:'{n} trade diperbarui Hari Perdagangannya.',fixBtn:'🔧 Rapikan hari dagang',fixAsk:'Hitung ulang Hari Perdagangan untuk {n} trade lama yang belum punya Trading Day, memakai awal hari dagang jam {h}:00 WIB?\n(Trade yang di-import ulang dari file ber-kolom Trading Day otomatis akurat.)',fixDone:'{n} trade dirapikan.',perHint:'Periode memakai HARI PERDAGANGAN (Trading Day). Satu hari dagang bisa mencakup 2 tanggal kalender (mis. 06:00 s/d 04:59 esok hari) dan tetap tampil sebagai satu hari.',cutLbl:'Awal hari dagang (jam WIB)',fsPer:'Muat dari folder, tanggal:',upImp:'📥 Import Excel',dbRefresh:'🔄 Refresh Data',bkExp:'⬇ Export Backup',bkImp:'⬆ Restore Backup',delPer:'🗑 Hapus periode',delAll:'🗑 Hapus semua',
  perT:'Periode chart',perAll:'Semua',perLast:'Hari terakhir',per7:'7 hari',per30:'30 hari',perMon:'Bulan ini',
  dbOff:'IndexedDB tidak tersedia di browser ini; data hanya di memori (hilang saat ditutup).',dbErr:'IndexedDB gagal: {e}',
  dbEmpty:'💾 IndexedDB: kosong. Import Excel untuk mulai menyimpan.',
@@ -448,7 +455,7 @@ Object.assign(L.id,{dbFixed:'{n} trade diperbarui Hari Perdagangannya.',fixBtn:'
  bkOk:'Restore selesai ({m}): +{a} trade, total {n}.',bkMerge:'gabung',bkOver:'timpa',
  delAsk:'Hapus {n} trade pada periode {p}? Tidak bisa dibatalkan. Disarankan Export Backup dulu.',delAskAll:'Hapus SEMUA {n} trade dari IndexedDB?\nKetik HAPUS untuk konfirmasi (disarankan Export Backup dulu).',
  delDone:'{n} trade dihapus.',delNoPer:'Pilih tanggal periode dulu, atau pakai "Hapus semua".'});
-Object.assign(L.en,{dbFixed:'{n} trades got their Trading Day updated.',fixBtn:'🔧 Fix trading days',fixAsk:'Recompute Trading Day for {n} old trades that have none, using a trading-day start of {h}:00 local time?\n(Trades re-imported from files with a Trading Day column are exact automatically.)',fixDone:'{n} trades fixed.',perHint:'The period uses the TRADING DAY. One trading day can span 2 calendar dates (e.g. 06:00 to 04:59 next morning) and still shows as one day.',cutLbl:'Trading day starts (hour)',fsPer:'Load from folder, dates:',upImp:'📥 Import Excel',dbRefresh:'🔄 Refresh Data',bkExp:'⬇ Export Backup',bkImp:'⬆ Restore Backup',delPer:'🗑 Delete period',delAll:'🗑 Delete all',
+Object.assign(L.en,{cntLbl:'Count volume',cnt1:'Traded (exchange: each trade once)',cnt2:'Buy + sell sides (2x)',algoBtn:'⚙ Algo',algoT:'Algo menu — trade statuses counted in chart volume',algoNote:'Status comes from the Trade ID prefix: EP=Normal, MN=NLT, SY=Expiry, PA=Position Transfer, RE=Reversal. "Tanpa kode" = old data; re-import the file to fill the status. (Crosstrade/NLT Transfer exist in the Market Volume dashboard because they need CM/PA/Firm ID.)',algoCnt:'Counted: {a} of {b} lots · Excluded: {x}',algoAll:'All',algoNone:'Clear',dbFixed:'{n} trades got their Trading Day updated.',fixBtn:'🔧 Fix trading days',fixAsk:'Recompute Trading Day for {n} old trades that have none, using a trading-day start of {h}:00 local time?\n(Trades re-imported from files with a Trading Day column are exact automatically.)',fixDone:'{n} trades fixed.',perHint:'The period uses the TRADING DAY. One trading day can span 2 calendar dates (e.g. 06:00 to 04:59 next morning) and still shows as one day.',cutLbl:'Trading day starts (hour)',fsPer:'Load from folder, dates:',upImp:'📥 Import Excel',dbRefresh:'🔄 Refresh Data',bkExp:'⬇ Export Backup',bkImp:'⬆ Restore Backup',delPer:'🗑 Delete period',delAll:'🗑 Delete all',
  perT:'Chart period',perAll:'All',perLast:'Last day',per7:'7 days',per30:'30 days',perMon:'This month',
  dbOff:'IndexedDB is not available in this browser; data lives in memory only.',dbErr:'IndexedDB failed: {e}',
  dbEmpty:'💾 IndexedDB: empty. Import Excel to start saving.',
@@ -496,7 +503,7 @@ async function dbAdd(fills,label,fmtName){
    for(const f of fills){const rec=recOf(f,imp),g=s.get(rec.id);
     g.onsuccess=()=>{const ex=g.result;
      if(!ex){const q=s.add(rec);q.onsuccess=()=>added++}
-     else if(rec.td!=null&&(ex.td==null||ex.td!==rec.td)){ex.td=rec.td;ex.day=rec.day;if(rec.ty)ex.ty=rec.ty;s.put(ex).onsuccess=()=>fixed++}}}
+     else if((rec.td!=null&&(ex.td==null||ex.td!==rec.td))||(rec.ty&&ex.ty!==rec.ty)){if(rec.td!=null){ex.td=rec.td;ex.day=rec.day}if(rec.ty)ex.ty=rec.ty;s.put(ex).onsuccess=()=>fixed++}}}
    tx.objectStore('meta').put({at:Date.now(),name:label,rows:fills.length},'lastImport')}});
  LASTFIX=fixed;return added}
 function perRange(){const f=$('dFrom').value,t2=$('dTo').value;return f&&t2?IDBKeyRange.bound(f,t2):f?IDBKeyRange.lowerBound(f):t2?IDBKeyRange.upperBound(t2):null}
@@ -505,8 +512,8 @@ async function loadPeriod(fresh){
  if(!DB)return;const out=[];
  await txd(['fills'],'readonly',tx=>{const q=tx.objectStore('fills').index('day').openCursor(perRange());q.onsuccess=()=>{const c=q.result;if(c){out.push(tupOf(c.value));c.continue()}}});
  RANGE=[-Infinity,Infinity];AGG={};
- if(!out.length){FILLS=[];BY={};if(STAT.n)setStatus(t('dbPerEmpty'),'err');refreshAll();return}
- if(fresh||!PANELS.length){setFills(out,'',false)}else{FILLS=[];setFills(out,'',true)}
+ if(!out.length){RAW=[];FILLS=[];BY={};if(STAT.n)setStatus(t('dbPerEmpty'),'err');refreshAll();return}
+ if(fresh||!PANELS.length){setFills(out,'',false)}else{RAW=[];setFills(out,'',true)}
  setStatus(t('dbLoaded',{n:fmt(out.length),p:perLabel()}),'ok')}
 const fmtB=b=>b>=1073741824?(b/1073741824).toFixed(2)+' GB':b>=1048576?(b/1048576).toFixed(1)+' MB':Math.round(b/1024)+' KB';
 async function dbInfoUpd(){
@@ -566,11 +573,19 @@ $('btnDelPer').onclick=async()=>{if(!DB||!STAT.n)return;if(!$('dFrom').value&&!$
 $('btnDelAll').onclick=async()=>{if(!DB||!STAT.n)return;
  const v=prompt(t('delAskAll',{n:fmt(STAT.n)}));if(v==null||v.trim().toUpperCase()!=='HAPUS')return;
  await txd(['fills','imports','meta'],'readwrite',tx=>{tx.objectStore('fills').clear();tx.objectStore('imports').clear();tx.objectStore('meta').clear()});
- SEEN=new Set();await dbRefreshAll();FILLS=[];BY={};AGG={};refreshAll();setStatus(t('delDone',{n:fmt(STAT.n)}),'ok')};
+ SEEN=new Set();await dbRefreshAll();RAW=[];FILLS=[];BY={};AGG={};refreshAll();setStatus(t('delDone',{n:fmt(STAT.n)}),'ok')};
 $('btnFix').onclick=async()=>{if(!DB)return;const ids=[];await txd(['fills'],'readonly',tx=>{const q=tx.objectStore('fills').openCursor();q.onsuccess=()=>{const c=q.result;if(c){if(c.value.td==null)ids.push(c.key);c.continue()}}});
  if(!ids.length){setStatus(t('fixDone',{n:0}),'ok');return}if(!confirm(t('fixAsk',{n:fmt(ids.length),h:TDCUT})))return;let n=0;
  await txd(['fills'],'readwrite',tx=>{const q=tx.objectStore('fills').openCursor();q.onsuccess=()=>{const c=q.result;if(c){const r=c.value;if(r.td==null){r.td=Math.floor((r.ts-TDCUT*3600)/86400)*86400;r.day=dayKey(r.td);c.update(r);n++}c.continue()}}});
  await dbRefreshAll();await loadPeriod(true);setStatus(t('fixDone',{n:fmt(n)}),'ok')};
+function reFilter(){applyFilter();BY={};AGG={};for(const f of FILLS)(BY[f[1]]=BY[f[1]]||[]).push(f);const keys=Object.keys(BY).sort((a,b)=>sum(BY[b])-sum(BY[a]));PANELS.forEach(p=>{if(!BY[p.ins]&&keys.length)p.ins=keys[0]});refreshAll();algoUpd()}
+function algoUpd(){const sm={},tot={};let all=0,on=0;for(const f of RAW){const k=stOf(f);sm[k]=(sm[k]||0)+f[3];all+=f[3];if(!OFF.has(k))on+=f[3]}
+ const el=$('algoList');if(!el)return;$('algoOff').textContent=OFF.size?' ('+OFF.size+' off)':'';
+ el.innerHTML='<b>'+t('algoT')+'</b><div style="margin:6px 0">'+STS.filter(k=>sm[k]||OFF.has(k)).map(k=>`<label style="display:flex;gap:6px;align-items:center;margin:3px 0"><input type="checkbox" data-st="${k}" ${OFF.has(k)?'':'checked'}><span style="flex:1">${k}</span><b>${fmt(sm[k]||0)}</b></label>`).join('')+'</div>'
+  +'<div class="lbl">'+t('algoCnt',{a:fmt(on),b:fmt(all),x:fmt(all-on)})+'</div><div style="margin:6px 0"><button class="btn" id="algoAll">'+t('algoAll')+'</button> <button class="btn" id="algoNone">'+t('algoNone')+'</button></div><div class="hint">'+t('algoNote')+'</div>'}
+$('algoList').addEventListener('change',e=>{const k=e.target.dataset.st;if(!k)return;e.target.checked?OFF.delete(k):OFF.add(k);try{localStorage.setItem('mcc-off',JSON.stringify([...OFF]))}catch(x){}reFilter()});
+$('algoList').addEventListener('click',e=>{if(e.target.id=='algoAll')OFF.clear();else if(e.target.id=='algoNone')STS.forEach(k=>OFF.add(k));else return;try{localStorage.setItem('mcc-off',JSON.stringify([...OFF]))}catch(x){}reFilter()});
+$('cntMode').value=String(CNT);$('cntMode').onchange=e=>{CNT=+e.target.value;try{localStorage.setItem('mcc-cnt',CNT)}catch(x){}reFilter()};
 $('tdcut').value=TDCUT;$('tdcut').onchange=e=>{const v=parseFloat(String(e.target.value).replace(',','.'));TDCUT=isFinite(v)?v:6;e.target.value=TDCUT;try{localStorage.setItem('mcc-tdcut',TDCUT)}catch(x){}};
 $('btnRefresh2').onclick=$('btnRefresh').onclick=async()=>{if(!DB)return;await dbRefreshAll();await loadPeriod(false)};
 /* boot */
