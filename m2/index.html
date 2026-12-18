@@ -6,6 +6,7 @@
 </script>
 
 
+
 <!doctype html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}</style></head><body>
 <title>Market Activity Monitor</title>
@@ -243,11 +244,28 @@ body.bo-on #btnUpload,body.bo-on #btnSample,body.bo-on .filters{display:none!imp
     <div class="tablewrap"><table id="btbl" style="min-width:900px"></table></div>
   </section>
 
+  <section class="card" id="pfCard">
+    <h2 data-i="pfTitle"></h2>
+    <div class="hint" data-i="pfHint"></div>
+    <div class="toolbar"><div class="fgroup"><label class="lbl" for="pfMin" data-i="pfMin"></label><input id="pfMin" type="number" min="2" step="1" style="width:64px;font:500 13px var(--font);padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface,#fff);color:inherit"></div></div>
+    <div class="foot" id="pfSum" style="margin:6px 0 8px"></div>
+    <div class="tablewrap"><table id="pftbl" style="min-width:1000px"></table></div>
+  </section>
+
   <section class="card" id="crossCard">
     <h2 data-i="crossTitle"></h2>
     <div class="hint" data-i="crossHint"></div>
     <div class="foot" id="crossSum" style="margin-bottom:8px"></div>
     <div class="tablewrap"><table id="xtbl" style="min-width:720px"></table></div>
+  </section>
+
+  <section class="card" id="tcCard">
+    <h2 data-i="tcTitle"></h2>
+    <div class="hint" data-i="tcHint"></div>
+    <div class="foot" id="tcSum" style="margin:6px 0 8px"></div>
+    <div class="tablewrap"><table id="tctbl" style="min-width:980px"></table></div>
+    <div class="foot" id="tcSel" style="margin:12px 0 6px"></div>
+    <div class="tablewrap"><table id="tcdt" style="min-width:1100px"></table></div>
   </section>
 
   <section class="card" id="detail">
@@ -283,6 +301,8 @@ id:{
  bigModeTrade:'Per Trade',bigModeOrder:'Per Order',bigModeInv:'Per Investor',
  bigSumT:'{n} trade ≥ {m} lot · {v} lot · {p} dari volume · {a} investor terlibat',bigSumO:'{n} order ≥ {m} lot · {v} lot terisi · {a} investor',bigSumI:'{n} investor memiliki order ≥ {m} lot',bigMore:'(menampilkan {m} teratas dari {n})',
  orderId:'Order ID',sideC:'Sisi',invId:'Investor Id',firmC:'Firm',trdC:'Trader',brkC:'Broker',fills:'Fill',maxFill:'Fill terbesar',avgPx:'Harga rata-rata',span:'Rentang waktu',nOrders:'Order besar',buyLots:'Lot beli',sellLots:'Lot jual',insC:'Kontrak',buyInv:'Beli · Investor',sellInv:'Jual · Investor',sideB:'BELI',sideS:'JUAL',crossKpi:'Cross Trade',crossSub:'{v} lot · {p} dari volume · {a} akun',crossNone:'Tidak ada cross trade pada filter ini.',
+ tcTitle:'Monitor Cross Trade — Trader Id',tcHint:'Cross trade berdasarkan kolom Trader Id: Trader Id yang sama punya transaksi BUY dan SELL yang identik — instrument id, harga, volume, trade date dan trade time sama, dan trading day sama. Trade ID boleh berbeda ("Trade ID berbeda") atau sama ("Satu Trade ID"). Satu pasang BUY+SELL dihitung satu transaksi cross. Mengikuti semua filter di atas. Klik baris trader untuk menyaring daftar pasangan; klik pasangan untuk melihat trade-nya.',tcSum:'{n} transaksi cross Trader Id · {v} lot · {p} dari volume · {a} Trader Id',tcNone:'Tidak ada cross trade Trader Id pada filter ini.',tcKpi:'Cross Trader Id',tcKpiSub:'{v} lot · {p} volume · {a} trader',tcPairs:'Transaksi',tcSame:'Satu Trade ID',tcDiff:'Trade ID berbeda',tcType:'Jenis',tcSelAll:'Daftar pasangan BUY–SELL: {n} transaksi',tcSelOne:'Trader Id {a}: {n} transaksi (klik baris trader lagi untuk semua)',
+pfTitle:'Monitor Partial Fill (Order Sysid)',pfHint:'Order yang terisi dalam beberapa trade: Order Sysid identik muncul di lebih dari satu Trade ID (sisi yang sama). Tanpa file WO, jumlah lot order awal tidak diketahui, jadi dashboard hanya bisa menyatakan "terisi beberapa kali"; apakah order sudah penuh atau masih menyisakan sisa tidak terlihat dari trade saja. Klik baris untuk melihat trade-nya.',pfMin:'Minimal fill per order',pfSum:'{n} order partial fill ({p} dari {t} order) · {v} lot · rata-rata {a} fill/order · terbanyak {m} fill',pfNone:'Tidak ada order dengan ≥ {n} fill pada filter ini.',pfNoOid:'File ini tidak memiliki kolom Order Sysid, partial fill tidak bisa dideteksi.',pfNoteC:'Keterangan',pfNoteTxt:'Partial fill: terisi {n}x (Order Sysid identik)',minFill:'Fill terkecil',
  crossTitle:'Monitor Cross Trade',crossHint:'Cross trade = satu Trade ID di mana Position Account (Investor Id) sisi beli sama dengan sisi jual, dengan harga, volume, jam, trade date dan trading day yang identik di kedua baris. Mengikuti semua filter di atas. Klik baris akun untuk melihat transaksinya di tabel detail.',
  crossSummary:'{n} transaksi cross · {v} lot · {p} dari volume · {a} Position Account',crossMore:'(menampilkan {m} akun teratas dari {n} lainnya)',accNo:'Position Account (Investor Id)',crossTrades:'Transaksi',crossLots:'Lot',crossContracts:'Kontrak (lot)',crossBuyVia:'Beli via (Firm/Broker)',crossSellVia:'Jual via (Firm/Broker)',crossLast:'Terakhir',crossGo:'Lihat transaksinya',
  inconsNote:' Catatan: {n} Trade ID punya harga/volume/jam/tanggal yang berbeda antara sisi beli dan jual, tidak dihitung sebagai cross.',
@@ -326,6 +346,8 @@ en:{
  bigModeTrade:'Per Trade',bigModeOrder:'Per Order',bigModeInv:'Per Investor',
  bigSumT:'{n} trades ≥ {m} lots · {v} lots · {p} of volume · {a} investors involved',bigSumO:'{n} orders ≥ {m} lots · {v} lots filled · {a} investors',bigSumI:'{n} investors hold orders ≥ {m} lots',bigMore:'(showing top {m} of {n})',
  orderId:'Order ID',sideC:'Side',invId:'Investor Id',firmC:'Firm',trdC:'Trader',brkC:'Broker',fills:'Fills',maxFill:'Largest fill',avgPx:'Avg price',span:'Time span',nOrders:'Large orders',buyLots:'Buy lots',sellLots:'Sell lots',insC:'Contracts',buyInv:'Buy · Investor',sellInv:'Sell · Investor',sideB:'BUY',sideS:'SELL',crossKpi:'Cross Trade',crossSub:'{v} lots · {p} of volume · {a} accounts',crossNone:'No cross trades under these filters.',
+ tcTitle:'Cross Trade Monitor — Trader Id',tcHint:'Cross trade by the Trader Id column: the same Trader Id has identical BUY and SELL transactions — same instrument id, price, volume, trade date and trade time, and same trading day. The Trade IDs may differ ("Different Trade ID") or be the same ("Same Trade ID"). One BUY+SELL pair counts as one cross transaction. Follows all filters above. Click a trader row to filter the pair list; click a pair to see its trade.',tcSum:'{n} Trader-Id cross trades · {v} lots · {p} of volume · {a} Trader Ids',tcNone:'No Trader-Id cross trades under these filters.',tcKpi:'Trader-Id cross',tcKpiSub:'{v} lots · {p} volume · {a} traders',tcPairs:'Transactions',tcSame:'Same Trade ID',tcDiff:'Different Trade ID',tcType:'Type',tcSelAll:'BUY–SELL pairs: {n} transactions',tcSelOne:'Trader Id {a}: {n} transactions (click the trader row again for all)',
+pfTitle:'Partial Fill Monitor (Order Sysid)',pfHint:'Orders filled across several trades: an identical Order Sysid appears in more than one Trade ID (same side). Without a WO file the original order size is unknown, so the dashboard can only say "filled several times"; whether the order is complete or has a remainder cannot be seen from trades alone. Click a row to see its trades.',pfMin:'Minimum fills per order',pfSum:'{n} partial-fill orders ({p} of {t} orders) · {v} lots · avg {a} fills/order · max {m} fills',pfNone:'No orders with ≥ {n} fills under these filters.',pfNoOid:'This file has no Order Sysid column, so partial fills cannot be detected.',pfNoteC:'Remark',pfNoteTxt:'Partial fill: filled {n}x (identical Order Sysid)',minFill:'Min fill',
  crossTitle:'Cross Trade Monitor',crossHint:'Cross trade = one Trade ID where the buy-side Position Account (Investor Id) equals the sell-side one, with identical price, volume, time, trade date and trading day on both rows. Follows all filters above. Click an account row to see its trades in the detail table.',
  crossSummary:'{n} cross trades · {v} lots · {p} of volume · {a} Position Accounts',crossMore:'(showing top {m} accounts, {n} more not shown)',accNo:'Position Account (Investor Id)',crossTrades:'Trades',crossLots:'Lots',crossContracts:'Contracts (lots)',crossBuyVia:'Buy via (Firm/Broker)',crossSellVia:'Sell via (Firm/Broker)',crossLast:'Last',crossGo:'View its trades',
  inconsNote:' Note: {n} Trade IDs have different price/volume/time/date between buy and sell rows and are not counted as cross.',
@@ -382,7 +404,7 @@ const KNOWN={NSI:0,NPT:1,NCP:2,'2SO':4},FREE=[3,5,6,7];
 const PHEX=['#2a78d6','#eb6834','#1baf7a','#eda100','#e87ba4','#008300','#6250d6','#e34948'];
 let PRODUCTS=[],PIDX={},ALLINS=0;
 const pcol=p=>`var(--pc${PIDX[p]??7})`;
-const st={prod:'ALL',ins:'',firm:'',brk:'',side:'ALL',hour:null,dim:'ins',metric:'vol',sortDir:-1,top:10,q:'',dq:'',dSort:'ts',dDir:1,page:0,cross:false,big:10,bigMode:'order'};
+const st={prod:'ALL',ins:'',firm:'',brk:'',side:'ALL',hour:null,dim:'ins',metric:'vol',sortDir:-1,top:10,q:'',dq:'',dSort:'ts',dDir:1,page:0,cross:false,big:10,bigMode:'order',pfMin:2,tcSel:''};
 try{const b=+localStorage.getItem('mam-big');if(b>0)st.big=b}catch(e){}
 const DIMS=[
  {k:'ins',n:'dKontrak',h:'tKontrak',own:true},
@@ -458,6 +480,23 @@ function crossData(rows){
   const vol=x.reduce((a,r)=>a+r[3],0);
   return {x,trades:x.length,vol,share:all?vol/all:0,accs};
 }
+/* Cross Trade berdasarkan Trader Id: satu Trader Id punya baris BUY dan SELL yang identik
+   (instrument, harga, volume, tanggal+jam trade; trading day sama). Boleh beda Trade ID. */
+function tcData(rows){
+  const m=new Map(),all=rows.reduce((a,r)=>a+r[3],0);
+  for(const r of rows)for(let s=0;s<2;s++){const trd=r[6+4*s];if(!trd)continue;const key=trd+'|'+r[1]+'|'+r[2]+'|'+r[3]+'|'+r[0];let g=m.get(key);if(!g){g={trd,B:[],S:[]};m.set(key,g)}(s?g.S:g.B).push(r)}
+  const x=[];
+  for(const g of m.values()){if(!g.B.length||!g.S.length)continue;
+    const B=g.B.slice(),S=g.S.slice();
+    for(let i=B.length-1;i>=0;i--){const j=S.indexOf(B[i]);if(j>=0){const r=B[i];B.splice(i,1);S.splice(j,1);if(r[15]!==0)x.push({trd:g.trd,b:r,s:r,same:true})}}
+    const n=Math.min(B.length,S.length);for(let i=0;i<n;i++)x.push({trd:g.trd,b:B[i],s:S[i],same:false})}
+  x.sort((a,b)=>a.b[0]-b[0]);
+  const am=new Map();
+  for(const p of x){let o=am.get(p.trd);if(!o){o={trd:p.trd,pairs:0,vol:0,same:0,diff:0,ins:new Map(),inv:new Set(),buy:new Set(),sell:new Set(),last:0};am.set(p.trd,o)}
+    const r=p.b;o.pairs++;o.vol+=r[3];p.same?o.same++:o.diff++;o.ins.set(r[1],(o.ins.get(r[1])||0)+r[3]);o.inv.add(p.b[5]);o.inv.add(p.s[9]);o.buy.add(p.b[4]+'/'+p.b[7]);o.sell.add(p.s[8]+'/'+p.s[11]);o.last=Math.max(o.last,r[0])}
+  const trds=[...am.values()].sort((a,b)=>b.vol-a.vol||b.pairs-a.pairs),vol=x.reduce((a,p)=>a+p.b[3],0);
+  return {x,trades:x.length,vol,share:all?vol/all:0,trds};
+}
 function bigData(rows){
   const min=st.big,all=rows.reduce((a,r)=>a+r[3],0),trades=rows.filter(r=>r[3]>=min).sort((a,b)=>b[3]-a[3]||a[0]-b[0]),om=new Map();
   for(const r of rows)for(let s=0;s<2;s++){if(!sideOn(r,s))continue;const oid=r[13+s];if(!oid)continue;const key=(s?'S':'B')+'|'+oid;
@@ -469,6 +508,15 @@ function bigData(rows){
   const invs=[...im.values()].sort((a,b)=>(b.buy+b.sell)-(a.buy+a.sell));
   const vol=trades.reduce((a,r)=>a+r[3],0),ia=new Set();trades.forEach(r=>{if(sideOn(r,0))ia.add(r[5]);if(sideOn(r,1))ia.add(r[9])});
   return {min,trades,orders,invs,vol,share:all?vol/all:0,invCount:ia.size};
+}
+function pfData(rows){
+  const min=st.pfMin,om=new Map();
+  for(const r of rows)for(let s=0;s<2;s++){if(!sideOn(r,s))continue;const oid=r[13+s];if(!oid)continue;const key=(s?'S':'B')+'|'+oid;
+    let o=om.get(key);if(!o){o={oid,side:s?'S':'B',inv:r[5+4*s],firm:r[4+4*s],trd:r[6+4*s],brk:r[7+4*s],vol:0,fills:0,max:0,min:Infinity,val:0,ins:new Map(),t0:r[0],t1:r[0],tr:[]};om.set(key,o)}
+    o.vol+=r[3];o.fills++;o.max=Math.max(o.max,r[3]);o.min=Math.min(o.min,r[3]);o.val+=r[3]*r[2];o.ins.set(r[1],(o.ins.get(r[1])||0)+r[3]);o.t0=Math.min(o.t0,r[0]);o.t1=Math.max(o.t1,r[0]);o.tr.push(r)}
+  const all=[...om.values()],orders=all.filter(o=>o.fills>=min).sort((a,b)=>b.fills-a.fills||b.vol-a.vol||a.t0-b.t0);
+  const vol=orders.reduce((a,o)=>a+o.vol,0),tf=orders.reduce((a,o)=>a+o.fills,0);
+  return {min,orders,total:all.length,vol,fills:tf,avg:orders.length?tf/orders.length:0,maxF:orders.reduce((a,o)=>Math.max(a,o.fills),0),noOid:!all.length};
 }
 function hourData(rows){
   const byH=new Map();
@@ -520,7 +568,7 @@ function renderFilters(){
   if(st.hour!=null)$('hourChip').textContent=t('hour')+' '+hourLabel(st.hour);
 }
 function renderKpis(rows){
-  const k=kpiData(rows),cx=crossData(rows),bg=bigData(rows);
+  const k=kpiData(rows),cx=crossData(rows),tc=tcData(rows),bg=bigData(rows);
   const items=[
     [t('totalTrades'),fmt(k.trades),scoped()?t('sideTrade'):t('uniqueTrade')],
     [t('totalVol'),fmt(k.vol),t('lot')],
@@ -530,11 +578,13 @@ function renderKpis(rows){
     [t('activeTraders'),k.trd,t('uniqueUsers')],
     [t('peakHour'),k.ph==null?'-':hourLabel(k.ph).replace(/ \(\+\d+\)/,''),k.ph==null?'':fmt(k.pv)+' '+t('lot')],
     [t('crossKpi'),fmt(cx.trades),cx.trades?t('crossSub',{v:fmt(cx.vol),p:pct(cx.share),a:cx.accs.length}):t('crossNone'),'kpiCross'],
+    [t('tcKpi'),fmt(tc.trades),tc.trades?t('tcKpiSub',{v:fmt(tc.vol),p:pct(tc.share),a:tc.trds.length}):t('tcNone'),'kpiTc'],
     [t('bigKpi')+' ≥ '+st.big,fmt(bg.trades.length),bg.trades.length?t('bigSub',{v:fmt(bg.vol),p:pct(bg.share),a:bg.invCount}):t('bigNone',{n:st.big}),'kpiBig'],
   ];
   $('kpis').innerHTML=items.map((i,x)=>{const tag=(x===0||i[3])?'button':'div',id=x===0?'kpiTrades':i[3]||'';return `<${tag} class="kpi${tag==='button'?' click':''}${i[3]?' x':''}" ${id?`id="${id}"`:''}><div class="lbl">${i[0]}</div><div class="v num">${i[1]}</div><div class="n">${i[2]}</div></${tag}>`}).join('');
   $('kpiTrades').onclick=()=>$('detail').scrollIntoView({behavior:'smooth',block:'start'});
   $('kpiCross').onclick=()=>$('crossCard').scrollIntoView({behavior:'smooth',block:'start'});
+  $('kpiTc').onclick=()=>$('tcCard').scrollIntoView({behavior:'smooth',block:'start'});
   $('kpiBig').onclick=()=>$('bigCard').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function renderBoards(rows){
@@ -648,6 +698,32 @@ function renderBig(rows){
   tb.innerHTML=`<thead><tr>${th(head)}</tr></thead><tbody>`+(body.join('')||`<tr><td colspan="${head.length}" style="text-align:center;color:var(--ink3);padding:16px">${t('bigNone',{n:b.min})}</td></tr>`)+`</tbody>`;
   tb.querySelectorAll('tr[data-q]').forEach(r=>r.onclick=()=>{st.dq=r.dataset.q;$('dq').value=st.dq;st.page=0;render();$('detail').scrollIntoView({behavior:'smooth',block:'start'})});
 }
+function renderPf(rows){
+  const d=pfData(rows),tb=$('pftbl'),LIM=200,clk=s=>clock(s).txt;
+  if($('pfMin')!==document.activeElement)$('pfMin').value=st.pfMin;
+  if(d.noOid){$('pfSum').textContent=t('pfNoOid');tb.innerHTML='';return}
+  $('pfSum').textContent=d.orders.length?t('pfSum',{n:fmt(d.orders.length),t:fmt(d.total),p:pct(d.total?d.orders.length/d.total:0),v:fmt(d.vol),a:d.avg.toFixed(1),m:d.maxF})+(d.orders.length>LIM?' '+t('bigMore',{m:LIM,n:d.orders.length}):''):t('pfNone',{n:d.min});
+  const th=[[t('orderId')],[t('sideC')],[t('invId')],[t('firmC')],[t('trdC')],[t('brkC')],[t('crossLots'),1],[t('fills'),1],[t('maxFill'),1],[t('minFill'),1],[t('insC')],[t('avgPx'),1],[t('span')],[t('pfNoteC')]].map(h=>`<th class="${h[1]?'':'tl'}" style="cursor:default">${h[0]}</th>`).join('');
+  tb.innerHTML=`<thead><tr>${th}</tr></thead><tbody>`+(d.orders.slice(0,LIM).map(o=>`<tr class="clk" data-q="${o.oid}" style="cursor:pointer"><td class="tl">${o.oid}</td><td class="tl ${o.side==='B'?'sidebuy':'sidesell'}">${t(o.side==='B'?'sideB':'sideS')}</td><td class="tl"><b>${o.inv}</b></td><td class="tl">${o.firm}</td><td class="tl">${o.trd}</td><td class="tl">${o.brk}</td><td class="num"><b>${fmt(o.vol)}</b></td><td class="num"><b>${o.fills}</b></td><td class="num">${o.max}</td><td class="num">${o.min}</td><td class="tl">${[...o.ins].map(e=>e[0]+' ('+e[1]+')').join(', ')}</td><td class="num">${fmtP(o.val/o.vol)}</td><td class="tl num">${clk(o.t0)}–${clk(o.t1)}</td><td class="tl">${t('pfNoteTxt',{n:o.fills})}</td></tr>`).join('')||`<tr><td colspan="14" style="text-align:center;color:var(--ink3);padding:16px">${t('pfNone',{n:d.min})}</td></tr>`)+`</tbody>`;
+  tb.querySelectorAll('tr[data-q]').forEach(r=>r.onclick=()=>{st.dq=r.dataset.q;$('dq').value=st.dq;st.page=0;render();$('detail').scrollIntoView({behavior:'smooth',block:'start'})});
+}
+function renderTc(rows){
+  const c=tcData(rows),tb=$('tctbl'),pt=$('tcdt'),LIM=30,PL=200,clk=s=>clock(s);
+  $('tcSum').textContent=c.trades?t('tcSum',{n:fmt(c.trades),v:fmt(c.vol),p:pct(c.share),a:c.trds.length}):t('tcNone');
+  tb.innerHTML=`<thead><tr><th class="tl" style="cursor:default">Trader Id</th><th style="cursor:default">${t('tcPairs')}</th><th style="cursor:default">${t('crossLots')}</th><th style="cursor:default">${t('tcSame')}</th><th style="cursor:default">${t('tcDiff')}</th><th class="tl" style="cursor:default">${t('crossContracts')}</th><th class="tl" style="cursor:default">${t('invId')}</th><th class="tl" style="cursor:default">${t('crossBuyVia')}</th><th class="tl" style="cursor:default">${t('crossSellVia')}</th><th style="cursor:default">${t('crossLast')}</th></tr></thead><tbody>`+
+    c.trds.slice(0,LIM).map(o=>{const ins=[...o.ins].sort((a,b)=>b[1]-a[1]).map(e=>e[0]+' ('+e[1]+')').join(', ');
+      return `<tr class="clk" data-a="${o.trd}" style="cursor:pointer"><td class="tl"><b>${o.trd}</b></td><td class="num">${fmt(o.pairs)}</td><td class="num"><b>${fmt(o.vol)}</b></td><td class="num">${o.same}</td><td class="num">${o.diff}</td><td class="tl">${ins}</td><td class="tl">${[...o.inv].join(', ')}</td><td class="tl">${[...o.buy].join(', ')}</td><td class="tl">${[...o.sell].join(', ')}</td><td class="num">${clk(o.last).txt}</td></tr>`}).join('')+
+    (c.trds.length?'':`<tr><td colspan="10" style="text-align:center;color:var(--ink3);padding:16px">${t('tcNone')}</td></tr>`)+`</tbody>`;
+  if(c.trds.length>LIM)$('tcSum').textContent+=' '+t('crossMore',{n:c.trds.length-LIM,m:LIM});
+  if(st.tcSel&&!c.trds.some(o=>o.trd===st.tcSel))st.tcSel='';
+  tb.querySelectorAll('tr[data-a]').forEach(r=>r.onclick=()=>{st.tcSel=st.tcSel===r.dataset.a?'':r.dataset.a;renderTc(rows)});
+  tb.querySelectorAll('tr[data-a]').forEach(r=>{if(r.dataset.a===st.tcSel)r.style.background='var(--hl,#fff3cd)'});
+  const list=(st.tcSel?c.x.filter(p=>p.trd===st.tcSel):c.x);
+  $('tcSel').textContent=c.trades?(st.tcSel?t('tcSelOne',{a:st.tcSel,n:list.length}):t('tcSelAll',{n:list.length}))+(list.length>PL?' '+t('bigMore',{m:PL,n:list.length}):''):'';
+  pt.innerHTML=c.trades?`<thead><tr><th class="tl" style="cursor:default">${t('time')}</th><th class="tl" style="cursor:default">Trader Id</th><th class="tl" style="cursor:default">${t('contract')}</th><th style="cursor:default">${t('price')}</th><th style="cursor:default">${t('vol')}</th><th class="tl" style="cursor:default">Trade ID ${t('sideB')}</th><th class="tl" style="cursor:default">Trade ID ${t('sideS')}</th><th class="tl" style="cursor:default">${t('buyInv')}</th><th class="tl" style="cursor:default">${t('sellInv')}</th><th class="tl" style="cursor:default">${t('buyOrder')}</th><th class="tl" style="cursor:default">${t('sellOrder')}</th><th class="tl" style="cursor:default">${t('tcType')}</th></tr></thead><tbody>`+
+    list.slice(0,PL).map(p=>{const r=p.b,c2=clk(r[0]);return `<tr class="clk" data-q="${r[12]}" style="cursor:pointer"><td class="tl num"><span class="dim">${dayShort(c2.d)}</span> ${c2.txt}</td><td class="tl"><b>${p.trd}</b></td><td class="tl">${r[1]}</td><td class="num">${fmtP(r[2])}</td><td class="num"><b>${r[3]}</b></td><td class="tl">${p.b[12]}</td><td class="tl">${p.s[12]}</td><td class="tl">${p.b[5]}</td><td class="tl">${p.s[9]}</td><td class="tl">${p.b[13]}</td><td class="tl">${p.s[14]}</td><td class="tl">${p.same?'<span class="xbadge">'+t('tcSame')+'</span>':t('tcDiff')}</td></tr>`}).join('')+`</tbody>`:'';
+  pt.querySelectorAll('tr[data-q]').forEach(r=>r.onclick=()=>{st.dq=r.dataset.q;$('dq').value=st.dq;st.page=0;render();$('detail').scrollIntoView({behavior:'smooth',block:'start'})});
+}
 function renderCross(rows){
   const c=crossData(rows),tb=$('xtbl'),LIM=30;
   $('crossSum').textContent=c.trades?t('crossSummary',{n:fmt(c.trades),v:fmt(c.vol),p:pct(c.share),a:c.accs.length})+(META.incons?t('inconsNote',{n:fmt(META.incons)}):''):t('crossNone')+(META.incons?t('inconsNote',{n:fmt(META.incons)}):'');
@@ -681,7 +757,7 @@ function renderDetail(rows){
 }
 function render(){
   const rows=filtered();
-  renderHeader(rows);renderFilters();renderKpis(rows);renderBoards(rows);renderHours();renderMix(rows);renderMatrix(rows);renderTable(rows);renderCross(rows);renderBig(rows);renderDetail(rows);
+  renderHeader(rows);renderFilters();renderKpis(rows);renderBoards(rows);renderHours();renderMix(rows);renderMatrix(rows);renderTable(rows);renderCross(rows);renderTc(rows);renderBig(rows);renderPf(rows);renderDetail(rows);
 }
 
 /* ---------- selects / data loading ---------- */
@@ -808,11 +884,21 @@ function exportXlsx(){
     ['Market Activity Monitor'],[t('source'),META.file],[t('tradingDay'),META.tradingDay||''],[t('filters'),filterSummary()],['Perspektif / Perspective',perspText()],[],
     [t('totalTrades'),k.trades],[t('totalVol')+' ('+t('lot')+')',k.vol],[t('avgSize'),Math.round(k.avg*100)/100],[t('activeContracts'),k.ins],[t('activeFirms'),k.firms],[t('activeTraders'),k.trd],[t('peakHour'),k.ph==null?'':hourLabel(k.ph)+' ('+k.pv+' '+t('lot')+')'],
     [t('crossKpi'),crossData(rows).trades],[t('crossKpi')+' ('+t('lot')+')',crossData(rows).vol],[t('crossKpi')+' %',Math.round(crossData(rows).share*10000)/100],
+    [t('tcKpi'),tcData(rows).trades],[t('tcKpi')+' ('+t('lot')+')',tcData(rows).vol],[t('tcKpi')+' %',Math.round(tcData(rows).share*10000)/100],
   ],t('summary'),[28,60]);
   {const c=crossData(rows),A=[[t('accNo'),t('crossTrades'),t('crossLots'),t('crossContracts'),t('crossBuyVia'),t('crossSellVia')],...c.accs.map(o=>[o.acc,o.trades,o.vol,[...o.ins].map(e=>e[0]+' ('+e[1]+')').join(', '),[...o.buy].join(', '),[...o.sell].join(', ')])];
    A.push([]);A.push(['Trade ID',t('date'),t('time'),t('contract'),t('price'),t('vol'),t('accNo'),t('buyFirm'),t('buyBroker'),t('buyTrader'),t('sellFirm'),t('sellBroker'),t('sellTrader'),t('buyOrder'),t('sellOrder')]);
    c.x.slice().sort((p,q)=>p[0]-q[0]).forEach(r=>{const cl=clock(r[0]);A.push([r[12],dayIso(cl.d),cl.txt,r[1],r[2],r[3],r[5],r[4],r[7],r[6],r[8],r[11],r[10],r[13],r[14]])});
    sheet(A,'Cross Trade',[16,12,10,28,22,22,16,12,12,16,12,12,16,16,16]);}
+  {const c=tcData(rows),A=[[t('tcTitle')],[t('tcHint')],['Trader Id',t('tcPairs'),t('crossLots'),t('tcSame'),t('tcDiff'),t('crossContracts'),t('invId'),t('crossBuyVia'),t('crossSellVia')],...c.trds.map(o=>[o.trd,o.pairs,o.vol,o.same,o.diff,[...o.ins].map(e=>e[0]+' ('+e[1]+')').join(', '),[...o.inv].join(', '),[...o.buy].join(', '),[...o.sell].join(', ')])];
+   A.push([]);A.push([t('date'),t('time'),'Trader Id',t('contract'),t('price'),t('vol'),'Trade ID '+t('sideB'),'Trade ID '+t('sideS'),t('buyInv'),t('sellInv'),t('buyOrder'),t('sellOrder'),t('tcType')]);
+   c.x.forEach(p=>{const r=p.b,cl=clock(r[0]);A.push([dayIso(cl.d),cl.txt,p.trd,r[1],r[2],r[3],p.b[12],p.s[12],p.b[5],p.s[9],p.b[13],p.s[14],p.same?t('tcSame'):t('tcDiff')])});
+   sheet(A,'Cross Trader ID',[16,12,10,22,10,8,16,16,16,16,16,16,16]);}
+  {const d=pfData(rows);
+   sheet([[t('pfTitle')+' ≥ '+d.min+' fill'],[t('pfHint')],[t('orderId'),t('sideC'),t('invId'),t('firmC'),t('trdC'),t('brkC'),t('crossLots'),t('fills'),t('maxFill'),t('minFill'),t('insC'),t('avgPx'),t('span'),t('pfNoteC')],...d.orders.map(o=>[o.oid,o.side==='B'?t('sideB'):t('sideS'),o.inv,o.firm,o.trd,o.brk,o.vol,o.fills,o.max,o.min,[...o.ins].map(e=>e[0]+' ('+e[1]+')').join(', '),Math.round(o.val/o.vol*1e6)/1e6,clock(o.t0).txt+'-'+clock(o.t1).txt,t('pfNoteTxt',{n:o.fills})])],'Partial Fill',[16,8,16,10,14,10,10,8,10,10,26,10,18,40]);
+   const T=[[t('pfTitle')+' - '+t('detailTitle')],['Order Sysid',t('sideC'),'Trade ID',t('date'),t('time'),t('contract'),t('price'),t('vol'),t('invId')]];
+   d.orders.forEach(o=>o.tr.slice().sort((a,b)=>a[0]-b[0]).forEach(r=>{const cl=clock(r[0]);T.push([o.oid,o.side==='B'?t('sideB'):t('sideS'),r[12],dayIso(cl.d),cl.txt,r[1],r[2],r[3],o.inv])}));
+   sheet(T,'Partial Fill Trade',[16,8,16,12,10,22,10,8,16]);}
   {const b=bigData(rows),H=['Trade ID',t('date'),t('time'),t('contract'),t('price'),t('vol'),t('buyInv'),t('buyFirm'),t('buyBroker'),t('buyTrader'),t('sellInv'),t('sellFirm'),t('sellBroker'),t('sellTrader'),t('buyOrder'),t('sellOrder')];
    sheet([[t('bigTitle')+' ≥ '+b.min+' '+t('lot')],H,...b.trades.map(r=>{const cl=clock(r[0]);return [r[12],dayIso(cl.d),cl.txt,r[1],r[2],r[3],r[5],r[4],r[7],r[6],r[9],r[8],r[11],r[10],r[13],r[14]]})],'Trade Besar',[16,12,10,22,10,8,16,10,10,14,16,10,10,14,16,16]);
    sheet([[t('bigTitle')+' ≥ '+b.min+' '+t('lot')],[t('orderId'),t('sideC'),t('invId'),t('firmC'),t('trdC'),t('brkC'),t('crossLots'),t('fills'),t('maxFill'),t('insC'),t('avgPx'),t('span')],...b.orders.map(o=>[o.oid,o.side==='B'?t('sideB'):t('sideS'),o.inv,o.firm,o.trd,o.brk,o.vol,o.fills,o.max,[...o.ins].map(e=>e[0]+' ('+e[1]+')').join(', '),Math.round(o.val/o.vol*10000)/10000,clock(o.t0).txt+'-'+clock(o.t1).txt])],'Order Besar',[18,8,16,10,14,10,10,8,10,32,12,18]);
@@ -875,6 +961,12 @@ function exportPdf(){
   /* cross trade */
   {const c=crossData(rows);title(t('crossTitle'));doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(90,100,115);doc.text(c.trades?t('crossSummary',{n:fmt(c.trades),v:fmt(c.vol),p:pct(c.share),a:c.accs.length}):t('crossNone'),M,y);y+=10;
    if(c.accs.length)tbl([t('accNo'),t('crossTrades'),t('crossLots'),t('crossContracts'),t('crossBuyVia'),t('crossSellVia')],c.accs.slice(0,30).map(o=>[o.acc,fmt(o.trades),fmt(o.vol),[...o.ins].map(e=>e[0]+' ('+e[1]+')').join(', '),[...o.buy].join(', '),[...o.sell].join(', ')]))}
+  /* cross trade trader id */
+  {const c=tcData(rows);title(t('tcTitle'));doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(90,100,115);doc.text(c.trades?t('tcSum',{n:fmt(c.trades),v:fmt(c.vol),p:pct(c.share),a:c.trds.length}):t('tcNone'),M,y);y+=10;
+   if(c.trds.length)tbl(['Trader Id',t('tcPairs'),t('crossLots'),t('tcSame'),t('tcDiff'),t('crossContracts'),t('invId')],c.trds.slice(0,30).map(o=>[o.trd,fmt(o.pairs),fmt(o.vol),o.same,o.diff,[...o.ins].map(e=>e[0]+' ('+e[1]+')').join(', '),[...o.inv].join(', ')]))}
+  /* partial fill */
+  {const d=pfData(rows);title(t('pfTitle'));doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(90,100,115);doc.text(d.orders.length?t('pfSum',{n:fmt(d.orders.length),t:fmt(d.total),p:pct(d.total?d.orders.length/d.total:0),v:fmt(d.vol),a:d.avg.toFixed(1),m:d.maxF}):t('pfNone',{n:d.min}),M,y);y+=10;
+   if(d.orders.length)tbl([t('orderId'),t('sideC'),t('invId'),t('firmC'),t('brkC'),t('crossLots'),t('fills'),t('maxFill'),t('insC'),t('span')],d.orders.slice(0,40).map(o=>[o.oid,o.side==='B'?t('sideB'):t('sideS'),o.inv,o.firm,o.brk,fmt(o.vol),o.fills,o.max,[...o.ins].map(e=>e[0]+' ('+e[1]+')').join(', '),clock(o.t0).txt+'-'+clock(o.t1).txt]))}
   /* large trade/order */
   {const b=bigData(rows);title(t('bigTitle')+' ≥ '+b.min+' '+t('lot'));doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(90,100,115);doc.text(b.orders.length||b.trades.length?t('bigSumT',{n:fmt(b.trades.length),m:b.min,v:fmt(b.vol),p:pct(b.share),a:b.invCount}):t('bigNone',{n:b.min}),M,y);y+=10;
    if(b.orders.length)tbl([t('orderId'),t('sideC'),t('invId'),t('firmC'),t('trdC'),t('brkC'),t('crossLots'),t('fills'),t('insC')],b.orders.slice(0,40).map(o=>[o.oid,o.side==='B'?t('sideB'):t('sideS'),o.inv,o.firm,o.trd,o.brk,fmt(o.vol),o.fills,[...o.ins].map(e=>e[0]+' ('+e[1]+')').join(', ')]));}
@@ -917,6 +1009,7 @@ $('q').oninput=e=>{st.q=e.target.value;renderTable(filtered())};
 $('selIns').onchange=e=>{st.ins=e.target.value;if(st.ins)st.prod=st.ins.split('-')[0];st.page=0;render()};
 $('selBrk').onchange=e=>{st.brk=e.target.value;st.page=0;render()};
 $('selFirm').onchange=e=>{st.firm=e.target.value;st.page=0;render()};
+$('pfMin').onchange=e=>{const v=Math.max(2,Math.floor(+e.target.value)||2);st.pfMin=v;render()};
 $('bigMin').onchange=e=>{const v=Math.max(1,Math.floor(+e.target.value)||10);st.big=v;try{localStorage.setItem('mam-big',v)}catch(x){}render()};
 $('btnCross').onclick=()=>{st.cross=!st.cross;st.page=0;render()};
 $('resetAll').onclick=()=>{Object.assign(st,{prod:'ALL',ins:'',firm:'',brk:'',side:'ALL',hour:null,dq:'',q:'',page:0,cross:false});$('dq').value='';$('q').value='';render()};
