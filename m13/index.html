@@ -54,14 +54,14 @@ nav .on{background:#144522;color:#fff}.dark nav .on{background:#2f8a4c}
 <label>Produk<select id="f_prod"></select></label><label>Kontrak<select id="f_con"></select></label>
 <label>Sumber kurs<select id="kmode"><option value="auto"></option><option value="import"></option><option value="manual"></option></select></label><label>Kurs manual<input type="number" id="kurs" min="0" step="1" placeholder="opsional" style="width:110px"></label><label>&nbsp;<button id="bReset">Reset filter</button></label></div>
 <div class="kpis" id="kpis"></div><div id="detail"></div>
-<div class="card"><h3 class="toggle" data-toggle="algo"></h3><div id="box_algo"><p><label><span id="algoCmT"></span> <select id="algoCm"></select></label> <span class="muted" id="algoCmNote"></span></p><div class="scroll"><table id="algo"></table></div><p><label><span id="nltText"></span> <input id="nltCm" style="width:220px"></label></p><div class="muted" id="algoNote"></div></div></div>
+<div class="card"><h3 class="toggle" data-toggle="algo"></h3><div id="box_algo"><p><label><span id="algoCmT"></span> <select id="algoCm"></select></label> <span class="muted" id="algoCmNote"></span></p><div class="scroll"><table id="algo"></table></div><p><label><span id="nltText"></span> <input id="nltCm" style="width:220px"></label></p><p><label><span id="xtT"></span> <input type="date" id="xtFrom"></label> <label><span id="xtT2"></span> <input type="date" id="xtTo"></label> <button id="xtClr" type="button"></button> <span class="muted" id="xtNote"></span></p><div class="muted" id="algoNote"></div></div></div>
 <div class="card"><h3 class="toggle" data-toggle="vol"></h3><div id="box_vol"><div class="kpis" id="kpis2"></div></div></div>
 <nav id="nav"></nav><div id="view"></div>
 </main><div id="tip"></div><div id="busy" hidden><div></div></div>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
-const EN={'Mode Periode':'Period Mode','Semua data':'All data','Tahunan':'Yearly','Bulanan':'Monthly','Harian':'Daily','Periode (dari–sampai)':'Date range','Tahun':'Year','Bulan':'Month','Tanggal':'Date','Dari':'From','Sampai':'To','Produk':'Product','Kontrak':'Contract','Semua':'All','Reset filter':'Reset filters','Kurs USD→IDR':'USD→IDR rate','opsional':'optional',
+const EN={'Notional Value (IDR)':'Notional Value (IDR)','Kurs rata-rata':'Average rate','belum lengkap, tanpa kurs':'incomplete, no rate for','tanggal':'dates','isi kurs manual / import kurs':'enter a manual rate / import rates','Satuan notional':'Notional unit','Tren notional IDR harian':'Daily notional trend (IDR)','Tren notional IDR bulanan':'Monthly notional trend (IDR)','Total Notional IDR':'Total Notional IDR','Rata-rata kurs tertimbang':'Weighted average rate','Kurs':'Rate','Notional IDR':'Notional IDR','Notional IDR per produk':'Notional IDR by product','Notional IDR per member (CM)':'Notional IDR by member (CM)','Notional IDR per Firm ID':'Notional IDR by Firm ID','Notional IDR per kontrak':'Notional IDR by contract','Mode Periode':'Period Mode','Semua data':'All data','Tahunan':'Yearly','Bulanan':'Monthly','Harian':'Daily','Periode (dari–sampai)':'Date range','Tahun':'Year','Bulan':'Month','Tanggal':'Date','Dari':'From','Sampai':'To','Produk':'Product','Kontrak':'Contract','Semua':'All','Reset filter':'Reset filters','Kurs USD→IDR':'USD→IDR rate','opsional':'optional',
 'Import Trade Listing':'Import Trade Listing','Export Laporan Excel':'Export Excel Report','Export Laporan PDF':'Export PDF Report','Backup JSON':'Backup JSON','Backup Excel':'Backup Excel','Pilih Folder Backup PC':'Choose PC Backup Folder','Hapus Data':'Delete Data',
 'Menu Algo — status transaksi yang masuk hitungan volume':'Algo Menu — trade statuses counted in volume','klik 2x untuk sembunyikan':'double-click to hide','klik 2x untuk tampilkan':'double-click to show','Ringkasan angka volume':'Volume figures',
 'Status':'Status','Masuk hitungan':'Counted','Ya':'Yes','Tidak':'No','Transaksi':'Trades','Lot':'Lots','Lot dihitung':'Counted lots','Lainnya':'Other',
@@ -99,6 +99,7 @@ const hasIdr=a=>cached(a,'hi',()=>a.some(r=>rateOf(r)));
 const sumIdr=a=>Math.round(a.reduce((s,r)=>s+(r.amt||0)*rateOf(r),0));
 const noRate=a=>cached(a,'nr',()=>[...new Set(a.filter(r=>!rateOf(r)).map(r=>r.day))].sort());
 const idrText=a=>!hasIdr(a)?'':'IDR '+num(sumIdr(a))+(noRate(a).length?(lang=='en'?' (incomplete)':' (belum lengkap)'):'');
+let xtFrom='',xtTo='';try{xtFrom=localStorage.getItem('vt_xtfrom')||'';xtTo=localStorage.getItem('vt_xtto')||''}catch{}
 let algoCm='';let one=true;try{one=localStorage.getItem('vt_side')!='0'}catch{}
 const MKT=new Set(['prod','con','day','mon','yr','status']);
 let VER=0;const MC=new WeakMap(),RC=new WeakMap();
@@ -157,7 +158,7 @@ function classify(){VER++;const b=new Map(),tcm=nltList();
   if(r.status=='NLT'&&(r.firm0??r.firm)=='(Kosong)'&&tcm.has(r.cm.toUpperCase()))r.status='NLT Transfer';
   });
  /* Cross Trader Id (aturan baru, didahulukan): Buy & Sell dengan Contract Ticker, Quantity, Trade Price, Execution Time, Exchange Transaction ID dan Operator ID semuanya identik. */
- const t=new Map();rows.forEach(r=>{if((r.status=='Normal'||r.status=='NLT')&&r.time&&r.xid&&r.trd&&r.trd!='(Kosong)'){const k=[r.trd,r.con,r.day,r.time,r.price,r.qty,r.xid].join('|');if(!t.has(k))t.set(k,{Buy:[],Sell:[]});t.get(k)[r.bs]?.push(r)}});
+ const t=new Map();rows.forEach(r=>{if((r.status=='Normal'||r.status=='NLT')&&r.time&&r.xid&&r.trd&&r.trd!='(Kosong)'&&(!xtFrom||r.day>=xtFrom)&&(!xtTo||r.day<=xtTo)){const k=[r.trd,r.con,r.day,r.time,r.price,r.qty,r.xid].join('|');if(!t.has(k))t.set(k,{Buy:[],Sell:[]});t.get(k)[r.bs]?.push(r)}});
  t.forEach(v=>{for(let i=0;i<Math.min(v.Buy.length,v.Sell.length);i++)v.Buy[i].status=v.Sell[i].status='Cross Trader Id'});
  /* Crosstrade (aturan lama tidak berubah): Sub Account sama, untuk baris yang belum Cross Trader Id */
  rows.forEach(r=>{if((r.status=='Normal'||r.status=='NLT')&&r.time){const k=[r.pa,r.con,r.day,r.time,r.price,r.qty].join('|');if(!b.has(k))b.set(k,{Buy:[],Sell:[]});b.get(k)[r.bs]?.push(r)}});
@@ -273,16 +274,20 @@ function rateTable(data){const days=[...new Set(data.map(r=>r.day))].sort();
  return {n:2,head:[T('Tanggal'),lang=='en'?'Source':'Sumber','USD/IDR'],body:days.map(d=>{const v=rateOf({day:d});return [d,!v?'-':$('kmode').value!='manual'&&rates[d]?'Import':'Manual',v]}),foot:['','','']}}
 const table=t=>`<table><thead><tr>${t.head.map((h,i)=>`<th class="${i<t.n?'l':''}">${esc(h)}</th>`).join('')}</tr></thead><tbody>${t.body.map(r=>`<tr>${r.map((v,i)=>`<td class="${i<t.n?'l':''}">${i<t.n?esc(v):num(v)}</td>`).join('')}</tr>`).join('')}</tbody><tfoot><tr>${t.foot.map((v,i)=>`<td class="${i<t.n?'l':''}">${typeof v=='number'?num(v):v}</td>`).join('')}</tr></tfoot></table>`;
 
-function group(data,k,f='qty'){return cached(data,'g'+k+f,()=>{const m=new Map();data.forEach(r=>m.set(r[k],(m.get(r[k])||0)+(r[f]||0)));return [...m]})}
-const unit=f=>f=='amt'?'USD':T('Lot');
+function group(data,k,f='qty'){return cached(data,'g'+k+f,()=>{const m=new Map();data.forEach(r=>m.set(r[k],(m.get(r[k])||0)+(f=='idr'?(r.amt||0)*rateOf(r):(r[f]||0))));return [...m]})}
+const unit=f=>f=='amt'?'USD':f=='idr'?'IDR':T('Lot');
+const cmp=v=>{const a=Math.abs(v),e=lang=='en';return a>=1e12?(v/1e12).toFixed(2)+(e?' T':' T'):a>=1e9?(v/1e9).toFixed(2)+(e?' B':' M'):a>=1e6?(v/1e6).toFixed(2)+(e?' M':' Jt'):num(v)};
+const ax=(v,f)=>f=='idr'?cmp(v):num(v);
+let nunit='idr';try{nunit=localStorage.getItem('vt_nunit')||'idr'}catch{}
 const label=(k,v)=>k=='status'?T(v):v;
 function bars(title,data,k,f='qty'){data=mk(data,[k]);const g=[...group(data,k,f)].sort((a,b)=>b[1]-a[1]),max=g[0]?.[1]||1,tot=g.reduce((s,x)=>s+x[1],0)||1;
  return `<div class="card"><h3>${title}${g.length>12?` (${T('12 teratas')})`:''}</h3>${g.slice(0,12).map(([n,v])=>`<div class="bar" data-k="${k}" data-v="${esc(n)}" data-tip="${esc(label(k,n))}\n${num(v)} ${unit(f)} (${(v/tot*100).toFixed(1)}%)"><span>${esc(label(k,n))}</span><div><i style="width:${v/max*100}%"></i></div><em>${num(v)}</em></div>`).join('')||`<div class="muted">${T('Tidak ada data')}</div>`}</div>`}
 function columns(data,f='qty'){const k=new Set(data.map(r=>r.mon)).size>2?'mon':'day';data=M(data);const g=[...group(data,k,f)].sort(),max=Math.max(1,...g.map(x=>x[1])),W=1000,w=(W-90)/Math.max(g.length,1),step=Math.ceil(g.length/12)||1;
- const title=T(`Tren ${f=='amt'?'notional':'volume'} ${k=='mon'?'bulanan':'harian'}`);
- return `<div class="card"><h3>${title}</h3><svg viewBox="0 0 ${W} 240" preserveAspectRatio="none"><text x="0" y="14">${num(max)}</text><text x="0" y="214">0</text>${g.map(([n,v],i)=>{const h=v/max*200,x=90+i*w;return `<rect x="${x+w*.15}" y="${210-h}" width="${Math.min(w*.7,90)}" height="${h}" data-k="${k}" data-v="${n}" data-tip="${n}\n${num(v)} ${unit(f)}"/>${i%step?'':`<text x="${x+w*.15}" y="228">${n}</text>`}`}).join('')}</svg></div>`}
-const card=(id,l,v,sub='')=>`<button class="card kpi ${pick==id?'sel':''}" data-kpi="${id}">${l}<b>${v}</b><span class="muted">${sub}</span></button>`;
+ const title=T(`Tren ${f=='qty'?'volume':f=='idr'?'notional IDR':'notional'} ${k=='mon'?'bulanan':'harian'}`);
+ return `<div class="card"><h3>${title}</h3><svg viewBox="0 0 ${W} 240" preserveAspectRatio="none"><text x="0" y="14">${ax(max,f)}</text><text x="0" y="214">0</text>${g.map(([n,v],i)=>{const h=v/max*200,x=90+i*w;return `<rect x="${x+w*.15}" y="${210-h}" width="${Math.min(w*.7,90)}" height="${h}" data-k="${k}" data-v="${n}" data-tip="${n}\n${num(v)} ${unit(f)}"/>${i%step?'':`<text x="${x+w*.15}" y="228">${n}</text>`}`}).join('')}</svg></div>`}
+const card=(id,l,v,sub='')=>`<button class="card kpi ${pick==id?'sel':''}" data-kpi="${id}"${id=='notionalidr'?' style="grid-column:span 2"':''}>${l}<b>${v}</b><span class="muted">${sub}</span></button>`;
 const panel=(title,t)=>`<div class="card"><h3>${title}</h3><div class="scroll">${table(t)}</div></div>`;
+const idrCard=a=>{const hi=hasIdr(a),nr=noRate(a),u=sumN(a);return card('notionalidr',T('Notional Value (IDR)'),hi?num(sumIdr(a)):'-',!hi?T('isi kurs manual / import kurs'):(nr.length?'⚠ '+T('belum lengkap, tanpa kurs')+' '+nr.length+' '+T('tanggal')+' · ':'')+'IDR · '+T('Kurs rata-rata')+' '+num(u?Math.round(sumIdr(a)/u):0))};
 const best=(data,k,f='qty')=>[...group(data,k,f)].sort((a,b)=>b[1]-a[1])[0];
 
 /* rata-rata harian: selalu basis traded (tiap trade 1x) */
@@ -314,15 +319,16 @@ function render(){const m=$('mode').value;document.querySelectorAll('[data-m]').
  const warn=!rows.length?T('Belum ada data. Klik "Import Trade Listing" (CSV, Excel, atau file backup JSON).'):[noAmt?(lang=='en'?EN.NOAMT:'Sebagian transaksi belum punya nilai notional. Import ulang filenya untuk melengkapi.'):'',ccy.length?'⚠ Non-USD: '+ccy.join(', '):'',(hasIdr(data)||Object.keys(rates).length)&&noRate(data).length?(lang=='en'?'⚠ No USD/IDR rate for: ':'⚠ Belum ada kurs untuk tanggal: ')+noRate(data).join(', '):'',firmNote(all)].join(' ').trim();
  $('info').textContent=warn;$('info').hidden=!warn;
  $('algo').innerHTML=`<tr><th class="l">${T('Status')}</th><th>${T('Masuk hitungan')}</th><th>${T('Transaksi')}</th><th>${T('Lot')}</th><th>${T('Lot dihitung')}</th></tr>`+STATUS.map(s=>{const x=(algoCm?all.filter(r=>r.cm==algoCm):M(all)).filter(r=>r.status==s),on=!off.has(s);return `<tr><td class="l"><b>${T(s)}</b></td><td><label><input type="checkbox" data-s="${s}" ${on?'checked':''}> ${T(on?'Ya':'Tidak')}</label></td><td>${num(cnt(x))}</td><td>${num(sum(x))}</td><td>${num(sum(x.filter(isIn)))}</td></tr>`}).join('');
+ {const en=lang=='en';$('xtT').textContent=en?'Cross Trader Id active from:':'Cross Trader Id aktif mulai tanggal:';$('xtT2').textContent=en?'to:':'s/d:';$('xtClr').textContent=en?'Always active':'Selalu aktif';$('xtFrom').value=xtFrom;$('xtTo').value=xtTo;$('xtNote').textContent=xtFrom||xtTo?(en?'Trades outside this date range are not classed as Cross Trader Id (they follow Crosstrade/Normal/NLT).':'Transaksi di luar rentang tanggal ini tidak dihitung sebagai Cross Trader Id (ikut Crosstrade/Normal/NLT).'):(en?'Empty = all dates. Set a start date if older data should keep the old status.':'Kosong = semua tanggal. Isi tanggal mulai agar data lama tetap dengan status lamanya.')}
  {const cms=[...new Set(all.map(r=>r.cm))].sort();if(algoCm&&!cms.includes(algoCm))algoCm='';$('algoCmT').textContent='CM:';$('algoCm').innerHTML=`<option value="">${T('Semua CM')}</option>`+cms.map(c=>`<option ${c==algoCm?'selected':''}>${c}</option>`).join('');$('algoCmNote').textContent=algoCm?T('Angka tabel ini = volume milik CM (Lot Buy+Sell); hanya tabel Algo yang disaring.'):'';}
  $('nltCm').value=nltCm;$('nltText').textContent=lang=='en'?'NLT Transfer = NLT without Firm ID for these CMs (comma separated):':'NLT Transfer = NLT tanpa Firm ID milik CM (pisahkan dengan koma):';
  const main=(d,l)=>{const dd=mk(data,[d]),x=best(dd,d);return card(d,T(l),num(group(dd,d).length),x?`${T('Terbesar')}: ${esc(x[0])} (${num(x[1])})`:'-')};
- $('kpis').innerHTML=main('cm','CM / Member')+main('firm','Firm ID')+main('prod','Produk')+main('con','Kontrak')+main('pa','PA / Client')+card('nlt',lang=='en'?'NLT Volume (lots)':'Volume NLT (lot)',num(sum(M(all).filter(r=>r.status=='NLT'))),off.has('NLT')?(lang=='en'?'not counted in total':'tidak masuk total'):(lang=='en'?'counted in total':'masuk total'))+card('notional','Notional Value (USD)',num(sumN(M(data))),idrText(M(data)))+(Object.keys(OI).length?(()=>{const dd=Object.keys(OI).sort().at(-1);return card('oi','Open Interest (lot)',num(OI[dd].reduce((s,a)=>s+a[4],0)),dd)})():'');
+ $('kpis').innerHTML=main('cm','CM / Member')+main('firm','Firm ID')+main('prod','Produk')+main('con','Kontrak')+main('pa','PA / Client')+card('nlt',lang=='en'?'NLT Volume (lots)':'Volume NLT (lot)',num(sum(M(all).filter(r=>r.status=='NLT'))),off.has('NLT')?(lang=='en'?'not counted in total':'tidak masuk total'):(lang=='en'?'counted in total':'masuk total'))+card('notional','Notional Value (USD)',num(sumN(M(data))),'USD')+idrCard(M(data))+(Object.keys(OI).length?(()=>{const dd=Object.keys(OI).sort().at(-1);return card('oi','Open Interest (lot)',num(OI[dd].reduce((s,a)=>s+a[4],0)),dd)})():'');
  $('kpis2').innerHTML=card('total',T(one?'Market Volume':'Total volume dihitung (lot)'),num(sum(M(data))),'lot'+fsub())+card('skip',T('Excluded (Algo off)'),num(sum(M(all))-sum(M(data))))+card('trades',T(one?'Freq':'Transaksi dihitung'),num(cnt(M(data))),one?'frequency (trades)'+fsub():'')+adv(data);
  let d='';
  if(pick){let body='';
   if(['cm','firm','prod','con','pa'].includes(pick))body=panel(`${T('Rincian')}: ${T(DIM[pick])}`,report(data,[pick]));
-  else if(pick=='notional')body=panel(`${T('Rincian')}: Notional Value`,notional(data,['prod']))+panel(T('Notional Member'),notional(data,['cm']));
+  else if(pick=='notional'||pick=='notionalidr')body=panel(`${T('Rincian')}: Notional Value`,notional(data,['prod']))+panel(T('Notional Member'),notional(data,['cm']));
   else if(pick=='nlt'){const x=all.filter(r=>r.status=='NLT');body=[['cm'],['cm','prod'],['firm'],['prod','con']].map(d=>panel('NLT: '+d.map(k=>T(DIM[k])).join(' x '),report(x,d,['NLT']))).join('')}
   else if(pick=='adv'||pick=='advt')body=panel(lang=='en'?'Traded per day':'Traded per hari',report(data,['day']));
   else if(pick=='skip'){const x=M(all).filter(r=>!isIn(r)),g=group(x,'status');body=`<div class="card"><h3>${T('Excluded (Algo off)')}</h3>${g.map(([n,v])=>`<div>${T(n)}: <b>${num(v)}</b></div>`).join('')||T('Tidak ada data')}</div>`}
@@ -332,11 +338,12 @@ function render(){const m=$('mode').value;document.querySelectorAll('[data-m]').
  $('nav').innerHTML=TABS.map(t=>`<button data-t="${t}" class="${t==tab?'on':''}">${T(t)}</button>`).join('');
  let h='';
  if(tab=='Ringkasan')h=columns(data)+`<div class="grid">${[['Volume per produk','prod'],['Volume per member (CM)','cm'],['Volume per Firm ID','firm'],['Volume per kontrak','con'],['Volume per status','status'],['Volume per PA','pa']].map(([l,k])=>bars(T(l),data,k)).join('')}</div>`;
- else if(tab=='Notional Value'){const v=sumN(M(data)),x=best(M(data),'prod','amt'),y=best(data,'cm','amt');
-  h=`<div class="kpis">${card('notional','Total Notional USD',num(v),idrText(M(data)))}${card('prod',T('Produk')+' - '+T('Terbesar'),x?esc(x[0]):'-',x?'USD '+num(x[1]):'')}${card('cm','Member - '+T('Terbesar'),y?esc(y[0]):'-',y?'USD '+num(y[1]):'')}${card('trades',T('Rata-rata per transaksi'),num(data.length?v/cnt(M(data)):0),'USD')}</div>`+columns(data,'amt')+`<div class="grid">${[['Notional per produk','prod'],['Notional per member (CM)','cm'],['Notional per Firm ID','firm'],['Notional per kontrak','con']].map(([l,k])=>bars(T(l),data,k,'amt')).join('')}</div>`+NOTIONAL.map(r=>panel(T(r[0]),notional(data,r[1]))).join('')+panel('Kurs USD/IDR',rateTable(data))}
+ else if(tab=='Notional Value'){const MD=M(data),v=sumN(MD),hi=hasIdr(MD),nf=nunit=='idr'&&hi?'idr':'amt',vi=hi?sumIdr(MD):0,x=best(MD,'prod',nf),y=best(data,'cm',nf),dual=(rs,k)=>rs?`USD ${num(sumN(MD.filter(r=>r[k]==rs[0])))}`+(hi?` · IDR ${num(sumIdr(MD.filter(r=>r[k]==rs[0])))}`:''):'',n=cnt(MD);
+  const tg=`<div class="card" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${T('Satuan notional')}:</b><button data-nunit="amt" class="${nf=='amt'?'on':''}">USD</button><button data-nunit="idr" class="${nf=='idr'?'on':''}" ${hi?'':'disabled'}>IDR</button><span class="muted">${hi?'':T('isi kurs manual / import kurs')}</span></div>`;
+  h=`<div class="kpis">${card('notional','Total Notional USD',num(v),'USD')}${idrCard(MD).replace('Notional Value (IDR)',T('Total Notional IDR'))}${card('rate',T('Rata-rata kurs tertimbang'),hi&&v?num(Math.round(vi/v)):'-','IDR / USD')}${card('prod',T('Produk')+' - '+T('Terbesar'),x?esc(x[0]):'-',dual(x,'prod'))}${card('cm','Member - '+T('Terbesar'),y?esc(y[0]):'-',dual(y,'cm'))}${card('trades',T('Rata-rata per transaksi'),num(data.length&&n?v/n:0),'USD'+(hi&&n?' · IDR '+num(Math.round(vi/n)):''))}</div>`+tg+columns(data,nf)+`<div class="grid">${[['Notional per produk','prod'],['Notional per member (CM)','cm'],['Notional per Firm ID','firm'],['Notional per kontrak','con']].map(([l,k])=>bars(nf=='idr'?T(l.replace('Notional','Notional IDR')):T(l),data,k,nf)).join('')}</div>`+NOTIONAL.map(r=>panel(T(r[0]),notional(data,r[1]))).join('')+panel('Kurs USD/IDR',rateTable(data))}
  else if(tab=='Open Interest')h=oiView();
  else if(tab=='Kontrak x CM')h=kcmView();
- else if(tab=='Data Transaksi')h=`<div class="card"><div class="muted">${T('Menampilkan 500 pertama dari')} ${num(all.length)}</div><div class="scroll"><table><tr>${['Trade ID','Tanggal','Jam','CM','PA','Firm ID','Kontrak','B/S','Lot','Harga','Notional USD','Status','Dihitung'].map(x=>`<th class="l">${T(x)}</th>`).join('')}</tr>${all.slice(0,500).map(r=>`<tr>${[r.id,r.day,r.time,r.cm,r.pa,r.firm,r.con,r.bs,r.qty,r.price,r.amt==null?'-':num(r.amt),T(r.status),T(isIn(r)?'Ya':'Tidak')].map(v=>`<td class="l">${esc(v)}</td>`).join('')}</tr>`).join('')}</table></div></div>`;
+ else if(tab=='Data Transaksi')h=`<div class="card"><div class="muted">${T('Menampilkan 500 pertama dari')} ${num(all.length)}</div><div class="scroll"><table><tr>${['Trade ID','Tanggal','Jam','CM','PA','Firm ID','Kontrak','B/S','Lot','Harga','Notional USD','Kurs','Notional IDR','Status','Dihitung'].map(x=>`<th class="l">${T(x)}</th>`).join('')}</tr>${all.slice(0,500).map(r=>`<tr>${[r.id,r.day,r.time,r.cm,r.pa,r.firm,r.con,r.bs,r.qty,r.price,r.amt==null?'-':num(r.amt),rateOf(r)?num(rateOf(r)):'-',r.amt==null||!rateOf(r)?'-':num(Math.round(r.amt*rateOf(r))),T(r.status),T(isIn(r)?'Ya':'Tidak')].map(v=>`<td class="l">${esc(v)}</td>`).join('')}</tr>`).join('')}</table></div></div>`;
  else{const first=REPORTS.find(r=>r[0]==tab);h=`<div class="grid">${bars(T('Grafik')+' '+T(first[1]),data,first[2].at(-1))}</div>`+REPORTS.filter(r=>r[0]==tab).map(r=>panel(T(r[1]),report(data,r[2]))).join('')}
  $('view').innerHTML=h}
 
@@ -402,7 +409,7 @@ const oiReports=()=>{const ds=Object.keys(OI).sort();if(!ds.length)return [];con
  return [['OI Kontrak '+d,m([3,2],['Produk','Kontrak'])],['OI Member '+d,m([0],['CM'])],['OI PA '+d,m([0,1],['CM','PA'])]]};
 const allReports=data=>[...REPORTS.map(r=>[T(r[1]),report(data,r[2])]),...NOTIONAL.map(r=>[T(r[0]),notional(data,r[1])]),...oiReports(),...(()=>{const t=kcmData();return t.body.length?[['Kontrak x CM',{n:3,head:t.head,body:t.body,foot:t.foot}]]:[]})()];
 function exportXls(){if(!needLib(window.XLSX))return;const wb=XLSX.utils.book_new(),data=counted();
- sheet(wb,'Info',[[T('LAPORAN MARKET VOLUME')],...meta(),[T('Total Lot'),sum(data)],['Notional USD',sumN(data)]]);
+ sheet(wb,'Info',[[T('LAPORAN MARKET VOLUME')],...meta(),[T('Total Lot'),sum(data)],['Notional USD',sumN(data)],...(hasIdr(data)?[['Notional IDR',sumIdr(data)],[T('Rata-rata kurs tertimbang'),sumN(data)?Math.round(sumIdr(data)/sumN(data)):0]]:[])]);
  allReports(data).forEach(([n,t])=>sheet(wb,n.slice(0,31),[t.head,...t.body,t.foot]));const rt=rateTable(data);sheet(wb,'Kurs USD-IDR',[rt.head,...rt.body]);
  save(`Laporan_Volume_${stamp()}.xlsx`,xlsxBlob(wb))}
 const XLSX_URL='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
@@ -419,7 +426,7 @@ async function backupXls(){let w;const fail=m=>alert((lang=='en'?'Excel backup f
   const file=await done;busy();await save(`backup_volume_${stamp()}.xlsx`,new Blob([file]))}
  catch(e){busy();fail(e.message)}finally{w?.terminate();busy()}}
 function exportPdf(){if(!needLib(window.jspdf))return;const doc=new window.jspdf.jsPDF({orientation:'landscape'}),data=counted();
- doc.setFontSize(14);doc.text(T('LAPORAN MARKET VOLUME'),14,14);doc.setFontSize(8);let y=20;meta().forEach(m=>{doc.text(`${m[0]}: ${m[1]}`,14,y);y+=4.5});
+ doc.setFontSize(14);doc.text(T('LAPORAN MARKET VOLUME'),14,14);doc.setFontSize(8);let y=20;meta().forEach(m=>{doc.text(`${m[0]}: ${m[1]}`,14,y);y+=4.5});{const dd=M(data);doc.text(`Notional USD: ${num(sumN(dd))}`+(hasIdr(dd)?`   |   Notional IDR: ${num(sumIdr(dd))}`:''),14,y);y+=4.5}
  allReports(data).forEach(([name,t])=>{const f=v=>typeof v=='number'?num(v):v;
   let s=doc.lastAutoTable?doc.lastAutoTable.finalY+10:y+6;if(s>175){doc.addPage();s=16}
   doc.setFontSize(10);doc.text(name,14,s);
@@ -431,6 +438,9 @@ $('file').onchange=e=>importFiles(e.target.files);
 /* seret file (CSV/Excel/backup JSON) ke halaman = import */
 ['dragover','drop'].forEach(ev=>addEventListener(ev,e=>{if(!e.dataTransfer||![...(e.dataTransfer.types||[])].includes('Files'))return;e.preventDefault();if(ev=='drop'&&e.dataTransfer.files.length)importFiles(e.dataTransfer.files)}));
 $('bKurs').onclick=()=>{$('fileKurs').value='';$('fileKurs').click()};$('fileKurs').onchange=e=>e.target.files[0]&&importKurs(e.target.files[0]);
+$('xtFrom').onchange=e=>{xtFrom=e.target.value;store('vt_xtfrom',xtFrom);classify();options();render()};
+$('xtTo').onchange=e=>{xtTo=e.target.value;store('vt_xtto',xtTo);classify();options();render()};
+$('xtClr').onclick=()=>{xtFrom=xtTo='';store('vt_xtfrom','');store('vt_xtto','');classify();options();render()};
 $('nltCm').onchange=e=>{nltCm=e.target.value.trim();store('vt_nltcm',nltCm);classify();options();render()};
 $('bXls').onclick=exportXls;$('bPdf').onclick=exportPdf;$('bJson').onclick=backupJSON;$('bBackupX').onclick=backupXls;
 $('bFolder').onclick=async()=>{if(!window.showDirectoryPicker){alert((lang=='en'?'This browser cannot choose a folder. Use Chrome/Edge; otherwise files go to Downloads.':'Browser ini tidak mendukung pilih folder. Pakai Chrome/Edge; tanpa itu file masuk ke folder Download.'));return}
@@ -452,7 +462,8 @@ $('algoCm').onchange=e=>{algoCm=e.target.value;render()};
 $('algo').onchange=e=>{const s=e.target.dataset.s;if(!s)return;e.target.checked?off.delete(s):off.add(s);try{localStorage.setItem('vt_off',JSON.stringify([...off]))}catch{}render()};
 $('nav').onclick=async e=>{if(e.target.dataset.t){tab=e.target.dataset.t;await rerender();pushNav()}};
 $('view').addEventListener('change',e=>{if(e.target.id=='oiSel'){oiDate=e.target.value;render();pushNav()}});
-$('view').onclick=e=>{const t=e.target.closest('[data-k]');if(t){const k=t.dataset.k,v=t.dataset.v;
+$('view').onclick=e=>{const nu=e.target.closest('[data-nunit]');if(nu&&!nu.disabled){nunit=nu.dataset.nunit;try{localStorage.setItem('vt_nunit',nunit)}catch{}render();return}
+ const t=e.target.closest('[data-k]');if(t){const k=t.dataset.k,v=t.dataset.v;
   if(k=='mon'){$('mode').value='month';$('month').value=v}else if(k=='day'){$('mode').value='range';$('from').value=$('to').value=v}else if($('f_'+k))$('f_'+k).value=v;else return;
   $('tip').style.display='none';render();pushNav();return}
  const th=e.target.closest('th');if(th&&!th.closest('[data-nosort]')&&th.closest('table').tBodies[0]){const tb=th.closest('table').tBodies[0],i=th.cellIndex,dir=th.dataset.d=th.dataset.d=='1'?'-1':'1';
