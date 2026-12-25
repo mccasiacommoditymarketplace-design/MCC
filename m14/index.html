@@ -1,1 +1,1675 @@
+<!-- SCRIPT PROTEKSI LOGIN -->
+<script>
+  if (localStorage.getItem('mcc_session') !== 'aktif') {
+    window.location.href = '../index.html';
+  }
+</script>
 
+
+
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Member Portfolio — MCC Market Surveillance &amp; Clearing Dashboard</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Libraries: Chart.js, SheetJS (Excel), SortableJS (Drag & Drop Layout) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    .terminal-card {
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    .drag-handle { cursor: grab; user-select: none; }
+    .drag-handle:active { cursor: grabbing; }
+    .dragging { opacity: 0.45; border: 2px dashed #10b981 !important; }
+    .drag-over { border-color: #10b981 !important; box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25); }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; color: #0f172a !important; }
+      .print-break { page-break-inside: avoid; break-inside: avoid; }
+      .terminal-card { border: 1px solid #cbd5e1 !important; box-shadow: none !important; background: #fff !important; color: #0f172a !important; }
+      .dark .text-slate-100, .dark .text-white, .dark .text-slate-300 { color: #0f172a !important; }
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.4); border-radius: 4px; }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-900 dark:bg-[#0A0E17] dark:text-slate-100 transition-colors duration-150">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none no-print"></div>
+
+  <!-- TOP INSTITUTIONAL HEADER -->
+  <header class="sticky top-0 z-40 bg-slate-900 dark:bg-[#0D1321]/95 backdrop-blur-md text-white border-b border-slate-800 shadow-md no-print">
+    <div class="max-w-[1680px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center font-mono font-extrabold text-xs tracking-tighter shadow-inner">
+          MP
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-extrabold tracking-tight">Member Portfolio</h1>
+            <span class="px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[10px] font-mono font-bold">MCC@2026</span>
+          </div>
+          <p class="text-[11px] text-slate-400 hidden sm:block">Market Volume, Gross Side, Freq &amp; Contract P/L Hub</p>
+        </div>
+      </div>
+
+      <!-- Date Picker + Refresh + SharePoint Sync Bar -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Quick Date Selector -->
+        <div class="flex items-center gap-1.5 bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-1.5">
+          <span class="text-[10px] text-slate-400 font-bold uppercase">Tanggal</span>
+          <input id="filter-date" type="date" class="bg-transparent text-xs font-mono font-bold text-white focus:outline-none cursor-pointer" />
+          <button id="btn-date-all" type="button" title="Tampilkan Semua Tanggal" class="px-1.5 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-[10px] font-bold text-slate-200 cursor-pointer">ALL</button>
+        </div>
+
+        <!-- Refresh & Auto-Save -->
+        <button id="btn-refresh" type="button" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition">
+          <span>↻</span><span>Refresh</span>
+        </button>
+
+        <!-- SharePoint Sync Status Button -->
+        <button id="btn-open-sp" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold flex items-center gap-2 cursor-pointer transition">
+          <span id="sp-status-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span>SharePoint</span>
+          <span id="sp-status-badge" class="text-[10px] font-mono text-amber-300">Lokal</span>
+        </button>
+
+        <!-- Import CSV / Excel -->
+        <button id="btn-import-trigger" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold cursor-pointer transition">
+          ↑ Import CSV / XLSX
+        </button>
+        <input id="input-csv-file" type="file" accept=".csv,.xlsx,.xls" class="hidden" />
+
+        <!-- Exports -->
+        <button id="btn-export-excel" type="button" class="px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-600 text-xs font-bold cursor-pointer transition">
+          ↓ Excel
+        </button>
+        <button id="btn-export-pdf" type="button" class="px-3 py-1.5 rounded-xl bg-rose-700 hover:bg-rose-600 text-xs font-bold cursor-pointer transition">
+          ↓ PDF
+        </button>
+
+        <!-- Light / Dark Toggle -->
+        <button id="btn-theme" type="button" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-center text-sm cursor-pointer" title="Ubah Tema">
+          <span id="theme-icon">☀️</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- SUB-BAR: FILTER & NAVIGATION -->
+    <div class="bg-slate-950/70 border-t border-slate-800/80 px-4 sm:px-6 py-2">
+      <div class="max-w-[1680px] mx-auto flex flex-wrap items-center justify-between gap-2">
+        <!-- Navigation Tabs -->
+        <nav class="flex flex-wrap items-center gap-1">
+          <button type="button" data-tab="overview" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white cursor-pointer">Dashboard (Drag &amp; Drop)</button>
+          <button type="button" data-tab="ranking" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white hover:bg-slate-800 cursor-pointer">Ranking Volume &amp; P/L</button>
+          <button type="button" data-tab="crosstrade" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white hover:bg-slate-800 cursor-pointer flex items-center gap-1.5">
+            <span>Cek Crosstrade</span>
+            <span id="badge-xt-count" class="px-1.5 py-0.2 rounded-full bg-rose-600/80 text-white font-mono text-[10px]">0</span>
+          </button>
+          <button type="button" data-tab="specs" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white hover:bg-slate-800 cursor-pointer">Spec Kontrak &amp; Rumus P/L</button>
+          <button type="button" data-tab="ledger" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white hover:bg-slate-800 cursor-pointer">Detail Trade Listing</button>
+        </nav>
+
+        <!-- Global Filters -->
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <!-- Multi-Select Produk -->
+          <div class="relative" id="wrap-ms-product">
+            <button id="btn-ms-product" type="button" class="rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2.5 py-1 text-white font-semibold flex items-center gap-1.5 cursor-pointer">
+              <span id="label-ms-product">Produk: Semua</span>
+              <span class="text-[9px] opacity-70">▼</span>
+            </button>
+            <div id="menu-ms-product" class="hidden absolute right-0 mt-1.5 w-60 rounded-xl bg-slate-900 border border-slate-700 shadow-2xl p-2 z-50 text-xs">
+              <div class="flex items-center justify-between pb-1.5 mb-1.5 border-b border-slate-700">
+                <span class="font-bold text-[10px] uppercase text-slate-400">Pilih Produk</span>
+                <div class="flex gap-1.5">
+                  <button type="button" id="ms-product-all" class="text-[10px] text-emerald-400 hover:underline font-bold cursor-pointer">Semua</button>
+                  <button type="button" id="ms-product-none" class="text-[10px] text-rose-400 hover:underline font-bold cursor-pointer">Kosongkan</button>
+                </div>
+              </div>
+              <div id="list-ms-product" class="max-h-52 overflow-y-auto space-y-1"></div>
+            </div>
+          </div>
+
+          <select id="filter-contract" class="rounded-lg bg-slate-800 border border-slate-700 px-2.5 py-1 text-white font-semibold focus:outline-none">
+            <option value="ALL">Semua Kontrak</option>
+          </select>
+
+          <!-- Multi-Select Sub Account -->
+          <div class="relative" id="wrap-ms-sub">
+            <button id="btn-ms-sub" type="button" class="rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2.5 py-1 text-white font-semibold flex items-center gap-1.5 cursor-pointer">
+              <span id="label-ms-sub">Sub Account: Semua</span>
+              <span class="text-[9px] opacity-70">▼</span>
+            </button>
+            <div id="menu-ms-sub" class="hidden absolute right-0 mt-1.5 w-64 rounded-xl bg-slate-900 border border-slate-700 shadow-2xl p-2 z-50 text-xs">
+              <div class="flex items-center justify-between pb-1.5 mb-1.5 border-b border-slate-700">
+                <span class="font-bold text-[10px] uppercase text-slate-400">Pilih Sub Account</span>
+                <div class="flex gap-1.5">
+                  <button type="button" id="ms-sub-all" class="text-[10px] text-emerald-400 hover:underline font-bold cursor-pointer">Semua</button>
+                  <button type="button" id="ms-sub-none" class="text-[10px] text-rose-400 hover:underline font-bold cursor-pointer">Kosongkan</button>
+                </div>
+              </div>
+              <input id="search-ms-sub" type="text" placeholder="Cari akun..." class="w-full mb-1.5 rounded bg-slate-800 border border-slate-700 px-2 py-1 text-[11px] text-white focus:outline-none" />
+              <div id="list-ms-sub" class="max-h-52 overflow-y-auto space-y-1"></div>
+            </div>
+          </div>
+
+          <!-- Crosstrade Include/Exclude Toggle -->
+          <label class="inline-flex items-center gap-1.5 bg-slate-800 border border-slate-700 px-2.5 py-1 rounded-lg cursor-pointer select-none">
+            <input id="toggle-include-xt" type="checkbox" checked class="accent-emerald-500 rounded cursor-pointer" />
+            <span class="font-bold text-[11px] text-slate-200">Hitung Crosstrade</span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="max-w-[1680px] mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- PRINT HEADER (ONLY ON PDF PRINT) -->
+    <div class="hidden print:block border-b-2 border-slate-900 pb-3 mb-4">
+      <div class="flex justify-between items-start">
+        <div>
+          <h1 class="text-xl font-extrabold">Member Portfolio — Laporan Volume, Frekuensi &amp; P/L</h1>
+          <p class="text-xs text-slate-600" id="print-filter-info">Semua Data • MCC@2026</p>
+        </div>
+        <div class="text-right font-mono text-xs">
+          <div class="font-bold">MCC@2026</div>
+          <div id="print-timestamp"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOP KPI SUMMARY STRIP (CLICKABLE TO DETAILS) -->
+    <section class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 print-break">
+      <div data-kpi-target="ranking" title="Klik untuk lihat Ranking Market Volume" class="kpi-link terminal-card cursor-pointer hover:border-emerald-500/70 hover:shadow-md bg-white dark:bg-[#111827] rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">Market Volume <span class="text-[9px] text-emerald-500">↗</span></span>
+        <p id="kpi-exchange-vol" class="text-2xl font-extrabold font-mono text-emerald-600 dark:text-emerald-400 mt-1">0</p>
+        <p class="text-[11px] text-slate-500 mt-0.5">Volume Traded: <span id="kpi-total-vol" class="font-mono font-bold text-slate-700 dark:text-slate-300">0</span></p>
+      </div>
+
+      <div data-kpi-target="ledger" title="Klik untuk lihat Detail Trade Listing" class="kpi-link terminal-card cursor-pointer hover:border-sky-500/70 hover:shadow-md bg-white dark:bg-[#111827] rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">Freq (B&amp;S=1) <span class="text-[9px] text-sky-500">↗</span></span>
+        <p id="kpi-pair-freq" class="text-2xl font-extrabold font-mono text-sky-600 dark:text-sky-400 mt-1">0</p>
+        <p class="text-[11px] text-slate-500 mt-0.5"><span id="kpi-total-legs" class="font-mono">0</span> baris leg transaksi</p>
+      </div>
+
+      <div data-kpi-target="ranking" title="Klik untuk lihat Ranking Realized P/L" class="kpi-link terminal-card cursor-pointer hover:border-emerald-500/70 hover:shadow-md bg-white dark:bg-[#111827] rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">Total Realized P/L (USD) <span class="text-[9px] text-emerald-500">↗</span></span>
+        <p id="kpi-total-pl" class="text-2xl font-extrabold font-mono mt-1">$0.00</p>
+        <p class="text-[11px] text-slate-500 mt-0.5">FIFO Matched • per Tick Value</p>
+      </div>
+
+      <div data-kpi-target="ledger" title="Klik untuk lihat Detail Trade Listing" class="kpi-link terminal-card cursor-pointer hover:border-amber-500/70 hover:shadow-md bg-white dark:bg-[#111827] rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">Total Notional (USD) <span class="text-[9px] text-amber-500">↗</span></span>
+        <p id="kpi-notional" class="text-xl font-extrabold font-mono text-amber-600 dark:text-amber-400 mt-1.5">$0</p>
+        <p class="text-[11px] text-slate-500 mt-0.5">Market Vol • Volume Traded: <span id="kpi-notional-gross" class="font-mono">$0</span></p>
+      </div>
+
+      <div data-kpi-target="ranking" title="Klik untuk lihat Daftar Sub Account" class="kpi-link terminal-card cursor-pointer hover:border-emerald-500/70 hover:shadow-md bg-white dark:bg-[#111827] rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">Active Sub Accounts <span class="text-[9px] text-emerald-500">↗</span></span>
+        <p id="kpi-active-subs" class="text-2xl font-extrabold font-mono mt-1">0</p>
+        <p class="text-[11px] text-slate-500 mt-0.5">Member Portfolio Aktif</p>
+      </div>
+
+      <div data-kpi-target="crosstrade" title="Klik untuk cek detail Crosstrade" class="kpi-link terminal-card cursor-pointer hover:border-rose-500/70 hover:shadow-md bg-white dark:bg-[#111827] rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+        <span class="text-[10px] font-bold uppercase tracking-wider text-rose-500 flex items-center justify-between">Crosstrade Terdeteksi <span class="text-[9px] text-rose-500">↗</span></span>
+        <p id="kpi-xt-vol" class="text-2xl font-extrabold font-mono text-rose-600 dark:text-rose-400 mt-1">0</p>
+        <p class="text-[11px] text-slate-500 mt-0.5"><span id="kpi-xt-pairs" class="font-mono">0</span> pasang • <span id="kpi-xt-mode">Dihitung</span></p>
+      </div>
+    </section>
+
+    <!-- TAB 1: DRAG & DROP CUSTOMIZABLE DASHBOARD REPORT -->
+    <section id="tab-overview" class="tab-panel space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-[#111827] rounded-2xl border border-slate-200 dark:border-slate-800 px-4 py-2.5 no-print">
+        <div class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+          <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold">⠿ Drag &amp; Drop Report Builder</span>
+          <span>Geser kartu menggunakan ikon <strong>⠿</strong> untuk menyusun urutan laporan sesuai kebutuhan sebelum dicetak ke PDF.</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="autosave-indicator" class="text-[11px] font-mono text-slate-400">Auto-Save: Ready</span>
+          <button id="btn-reset-layout" type="button" class="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-[11px] font-bold cursor-pointer">
+            Reset Urutan
+          </button>
+        </div>
+      </div>
+
+      <!-- DRAGGABLE WIDGET GRID -->
+      <div id="draggable-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+
+        <!-- Widget 1: Chart Buy/Sell Volume Top 10 Sub Account -->
+        <div class="drag-card terminal-card print-break bg-white dark:bg-[#111827] rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm" draggable="true" data-card-id="chart-vol-rank">
+          <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100 dark:border-slate-800">
+            <div class="flex items-center gap-2">
+              <span class="drag-handle text-slate-400 hover:text-emerald-500 text-base leading-none no-print" title="Geser widget">⠿</span>
+              <h3 class="text-sm font-extrabold">Top 10 Sub Account — Volume Traded</h3>
+            </div>
+            <span class="text-[10px] font-mono text-slate-400">Unified Lots</span>
+          </div>
+          <div class="h-64 relative">
+            <canvas id="chart-sub-vol"></canvas>
+          </div>
+        </div>
+
+        <!-- Widget 2: Chart Realized P/L Ranking -->
+        <div class="drag-card terminal-card print-break bg-white dark:bg-[#111827] rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm" draggable="true" data-card-id="chart-pl-rank">
+          <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100 dark:border-slate-800">
+            <div class="flex items-center gap-2">
+              <span class="drag-handle text-slate-400 hover:text-emerald-500 text-base leading-none no-print" title="Geser widget">⠿</span>
+              <h3 class="text-sm font-extrabold">Top 10 Sub Account — Realized P/L (USD)</h3>
+            </div>
+            <span class="text-[10px] font-mono text-slate-400">FIFO Tick Value</span>
+          </div>
+          <div class="h-64 relative">
+            <canvas id="chart-sub-pl"></canvas>
+          </div>
+        </div>
+
+        <!-- Widget 3: Chart Per Product Volume -->
+        <div class="drag-card terminal-card print-break bg-white dark:bg-[#111827] rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm" draggable="true" data-card-id="chart-product">
+          <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100 dark:border-slate-800">
+            <div class="flex items-center gap-2">
+              <span class="drag-handle text-slate-400 hover:text-emerald-500 text-base leading-none no-print" title="Geser widget">⠿</span>
+              <h3 class="text-sm font-extrabold">Distribusi Volume per Produk</h3>
+            </div>
+            <span class="text-[10px] font-mono text-slate-400">Traded Lots</span>
+          </div>
+          <div class="h-64 relative">
+            <canvas id="chart-prod-vol"></canvas>
+          </div>
+        </div>
+
+        <!-- Widget 4: Chart Per Contract Volume -->
+        <div class="drag-card terminal-card print-break bg-white dark:bg-[#111827] rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm" draggable="true" data-card-id="chart-contract">
+          <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100 dark:border-slate-800">
+            <div class="flex items-center gap-2">
+              <span class="drag-handle text-slate-400 hover:text-emerald-500 text-base leading-none no-print" title="Geser widget">⠿</span>
+              <h3 class="text-sm font-extrabold">Volume Traded per Kontrak</h3>
+            </div>
+            <span class="text-[10px] font-mono text-slate-400">Lots</span>
+          </div>
+          <div class="h-64 relative">
+            <canvas id="chart-cont-vol"></canvas>
+          </div>
+        </div>
+
+        <!-- Widget 5: Summary Table Per Product -->
+        <div class="drag-card terminal-card print-break bg-white dark:bg-[#111827] rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm lg:col-span-2" draggable="true" data-card-id="tbl-product">
+          <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100 dark:border-slate-800">
+            <div class="flex items-center gap-2">
+              <span class="drag-handle text-slate-400 hover:text-emerald-500 text-base leading-none no-print" title="Geser widget">⠿</span>
+              <h3 class="text-sm font-extrabold">Ringkasan per Produk (Market Volume, Volume Traded, Freq, P/L)</h3>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 dark:bg-slate-800/80 text-slate-500 dark:text-slate-300 uppercase text-[10px] font-bold">
+                  <th class="py-2.5 px-3">Produk</th>
+                  <th class="py-2.5 px-3 text-right">Market Volume</th>
+                  <th class="py-2.5 px-3 text-right">Volume Traded</th>
+                  <th class="py-2.5 px-3 text-right">Freq (B&amp;S=1)</th>
+                  <th class="py-2.5 px-3 text-right">Total P/L (USD)</th>
+                  <th class="py-2.5 px-3 text-right">Notional (USD)</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-overview-product" class="divide-y divide-slate-100 dark:divide-slate-800 font-mono"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Widget 6: Summary Table Per Contract -->
+        <div class="drag-card terminal-card print-break bg-white dark:bg-[#111827] rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm lg:col-span-2" draggable="true" data-card-id="tbl-contract">
+          <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100 dark:border-slate-800">
+            <div class="flex items-center gap-2">
+              <span class="drag-handle text-slate-400 hover:text-emerald-500 text-base leading-none no-print" title="Geser widget">⠿</span>
+              <h3 class="text-sm font-extrabold">Ringkasan per Kontrak (Market Volume, Volume Traded, Freq, P/L)</h3>
+            </div>
+            <button id="btn-show-tick-col" type="button" class="hidden px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 hover:bg-emerald-500/20 text-[10px] font-bold text-slate-600 dark:text-slate-300 cursor-pointer no-print">+ Tampilkan Tick Size / Value</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 dark:bg-slate-800/80 text-slate-500 dark:text-slate-300 uppercase text-[10px] font-bold">
+                  <th class="py-2.5 px-3">Kontrak</th>
+                  <th class="py-2.5 px-3">Produk</th>
+                  <th id="th-tick-col" title="Klik 2x untuk sembunyikan kolom ini" class="py-2.5 px-3 text-right cursor-pointer select-none hover:text-amber-500">Tick Size / Value <span class="text-[9px] opacity-60">(2x)</span></th>
+                  <th class="py-2.5 px-3 text-right">Market Volume</th>
+                  <th class="py-2.5 px-3 text-right">Volume Traded</th>
+                  <th class="py-2.5 px-3 text-right">Freq (B&amp;S=1)</th>
+                  <th class="py-2.5 px-3 text-right">Total P/L (USD)</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-overview-contract" class="divide-y divide-slate-100 dark:divide-slate-800 font-mono"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- TAB 2: SUB ACCOUNT RANKING (VOLUME & P/L) -->
+    <section id="tab-ranking" class="tab-panel hidden space-y-4">
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+        <!-- Ranking by Volume Traded -->
+        <div class="bg-white dark:bg-[#111827] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+            <h3 class="text-sm font-extrabold">🏆 Ranking Market Volume</h3>
+            <span class="text-[11px] font-mono text-slate-400">By Sub Account</span>
+          </div>
+          <div class="overflow-x-auto max-h-[600px]">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead class="sticky top-0 bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-300 uppercase text-[10px] font-bold">
+                <tr>
+                  <th class="py-2.5 px-3 text-center">#</th>
+                  <th class="py-2.5 px-3">Sub Account</th>
+                  <th class="py-2.5 px-3 text-right">Market Volume (Lot)</th>
+                  <th class="py-2.5 px-3 text-right">Freq (Leg)</th>
+                  <th class="py-2.5 px-3 text-right">Share %</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-rank-vol" class="divide-y divide-slate-100 dark:divide-slate-800 font-mono"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Ranking by Realized P/L -->
+        <div class="bg-white dark:bg-[#111827] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+            <h3 class="text-sm font-extrabold">💰 Ranking Realized P/L (USD)</h3>
+            <span class="text-[11px] font-mono text-slate-400">FIFO per Sub Account &amp; Kontrak</span>
+          </div>
+          <div class="overflow-x-auto max-h-[600px]">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead class="sticky top-0 bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-300 uppercase text-[10px] font-bold">
+                <tr>
+                  <th class="py-2.5 px-3 text-center">#</th>
+                  <th class="py-2.5 px-3">Sub Account</th>
+                  <th class="py-2.5 px-3 text-right">Matched Qty</th>
+                  <th class="py-2.5 px-3 text-right">Open Pos</th>
+                  <th class="py-2.5 px-3 text-right">Realized P/L (USD)</th>
+                  <th class="py-2.5 px-3 text-right">Status</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-rank-pl" class="divide-y divide-slate-100 dark:divide-slate-800 font-mono"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: CROSSTRADE / SELF-TRADE DETECTION -->
+    <section id="tab-crosstrade" class="tab-panel hidden space-y-4">
+      <div class="bg-white dark:bg-[#111827] rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="text-sm font-extrabold text-rose-600 dark:text-rose-400">🔍 Pemeriksaan Crosstrade (Self-Trade)</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Kondisi deteksi: <strong>Operator ID sama</strong> + <strong>Execution Time sama</strong> + <strong>Contract Ticker sama</strong> dengan sisi berlawanan (Buy &amp; Sell).</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-xt-check-all" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">Hitung Semua Pair</button>
+          <button id="btn-xt-uncheck-all" type="button" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer">Kecualikan Semua Pair</button>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-[#111827] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto max-h-[600px]">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead class="sticky top-0 bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-300 uppercase text-[10px] font-bold">
+              <tr>
+                <th class="py-2.5 px-3 text-center">Hitung?</th>
+                <th class="py-2.5 px-3">Operator ID</th>
+                <th class="py-2.5 px-3">Execution Time</th>
+                <th class="py-2.5 px-3">Kontrak</th>
+                <th class="py-2.5 px-3">Sub Account Terkait</th>
+                <th class="py-2.5 px-3 text-right">Volume Traded</th>
+                <th class="py-2.5 px-3">Trade IDs</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-crosstrade" class="divide-y divide-slate-100 dark:divide-slate-800 font-mono"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: CONTRACT SPECIFICATIONS & P/L FORMULA (EDITABLE) -->
+    <section id="tab-specs" class="tab-panel hidden space-y-4">
+      <div class="bg-white dark:bg-[#111827] rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-extrabold">⚙️ Spesifikasi Kontrak &amp; Konfigurasi P/L (Editable)</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Rumus Realized P/L (FIFO Matching per <code>Sub Account</code> &amp; <code>Contract Ticker</code>):
+              <code class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono font-bold text-emerald-600 dark:text-emerald-400">P/L (USD) = ((Sell Price - Buy Price) / Tick Size) × Tick Value × Matched Lots</code>
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-spec-add-toggle" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">+ Tambah Produk</button>
+            <button id="btn-spec-reset" type="button" class="px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-xs font-bold cursor-pointer">Reset Default</button>
+          </div>
+        </div>
+
+        <!-- Inline Add / Edit Form -->
+        <form id="form-spec" class="hidden p-4 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 text-xs">
+          <input type="hidden" id="spec-edit-index" value="-1" />
+          <div class="lg:col-span-2">
+            <label class="block font-bold mb-1 text-[11px]">Product Name</label>
+            <input id="spec-name" type="text" required placeholder="e.g. Crude Palm Oil Derivatives" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block font-bold mb-1 text-[11px]">Symbol (Ticker)</label>
+            <input id="spec-symbol" type="text" required placeholder="e.g. CPO" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 font-mono uppercase focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block font-bold mb-1 text-[11px]">Contract Size</label>
+            <input id="spec-size" type="text" required placeholder="e.g. 5 ton" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block font-bold mb-1 text-[11px]">Quotation</label>
+            <input id="spec-quotation" type="text" required placeholder="USD/ton" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-bold mb-1 text-[11px]">Tick Size</label>
+              <input id="spec-tick-size" type="number" step="any" min="0.000001" required placeholder="0.1" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1.5 font-mono focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block font-bold mb-1 text-[11px]">Tick Value ($)</label>
+              <input id="spec-tick-value" type="number" step="any" min="0" required placeholder="1.00" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1.5 font-mono focus:outline-none focus:border-emerald-500" />
+            </div>
+          </div>
+          <div class="sm:col-span-2 lg:col-span-6 flex items-center justify-end gap-2 pt-1">
+            <button id="btn-spec-cancel" type="button" class="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-800 font-bold cursor-pointer">Batal</button>
+            <button type="submit" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">Simpan &amp; Hitung Ulang P/L</button>
+          </div>
+        </form>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="bg-emerald-900 text-white uppercase text-[10px] font-bold">
+                <th class="py-2.5 px-3">No.</th>
+                <th class="py-2.5 px-3">Product Name</th>
+                <th class="py-2.5 px-3">Symbol</th>
+                <th class="py-2.5 px-3">Contract Size</th>
+                <th class="py-2.5 px-3">Quotation</th>
+                <th class="py-2.5 px-3 text-right">Tick Size</th>
+                <th class="py-2.5 px-3 text-right">Tick Value (USD)</th>
+                <th class="py-2.5 px-3 text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-specs" class="divide-y divide-slate-200 dark:divide-slate-800 font-mono"></tbody>
+          </table>
+        </div>
+        <p class="text-[11px] text-slate-500">
+          Setiap perubahan <strong>Symbol</strong>, <strong>Tick Size</strong>, atau <strong>Tick Value</strong> langsung tersimpan otomatis (LocalStorage &amp; SharePoint backup JSON) dan memicu kalkulasi ulang <strong>Realized P/L (FIFO)</strong> di seluruh dashboard, grafik, tabel, dan export Excel.
+        </p>
+      </div>
+    </section>
+
+    <!-- TAB 5: FULL TRADE LISTING LEDGER -->
+    <section id="tab-ledger" class="tab-panel hidden space-y-4">
+      <div class="bg-white dark:bg-[#111827] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm font-extrabold">Detail Trade Listing</h3>
+          <input id="search-ledger" type="text" placeholder="Cari Trade ID, Sub Account, Operator ID..." class="rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs focus:outline-none w-72" />
+        </div>
+        <div class="overflow-x-auto max-h-[600px]">
+          <table class="w-full text-[11px] text-left border-collapse">
+            <thead class="sticky top-0 bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-300 uppercase text-[10px] font-bold">
+              <tr>
+                <th class="py-2 px-3">Trade ID</th>
+                <th class="py-2 px-3">Tx Pair ID</th>
+                <th class="py-2 px-3">Date</th>
+                <th class="py-2 px-3">Exec Time</th>
+                <th class="py-2 px-3">Sub Account</th>
+                <th class="py-2 px-3">Operator ID</th>
+                <th class="py-2 px-3">Kontrak</th>
+                <th class="py-2 px-3 text-center">B/S</th>
+                <th class="py-2 px-3 text-right">Qty</th>
+                <th class="py-2 px-3 text-right">Price</th>
+                <th class="py-2 px-3 text-right">Amount (USD)</th>
+                <th class="py-2 px-3 text-center">XT?</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-ledger" class="divide-y divide-slate-100 dark:divide-slate-800 font-mono"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="max-w-[1680px] mx-auto px-4 sm:px-6 py-4 mt-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 no-print">
+    <div><strong>Member Portfolio</strong> — Institutional Market Surveillance &amp; Clearing Analytics</div>
+    <div class="font-mono font-bold text-slate-700 dark:text-slate-300">MCC@2026</div>
+  </footer>
+
+  <!-- SHAREPOINT STORAGE MODAL -->
+  <div id="modal-sharepoint" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="bg-white dark:bg-[#111827] rounded-2xl border border-slate-200 dark:border-slate-700 max-w-xl w-full shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+        <h3 class="text-sm font-extrabold">☁️ Konfigurasi Penyimpanan SharePoint &amp; Auto-Save</h3>
+        <button id="btn-close-sp" type="button" class="text-slate-300 hover:text-white font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="p-5 space-y-4 text-xs">
+        <div class="p-3 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 text-sky-900 dark:text-sky-200">
+          Aplikasi ini berfungsi sebagai <strong>Frontend UI</strong>. Anda dapat menghubungkannya ke <strong>Microsoft SharePoint</strong> menggunakan:
+          <ul class="list-disc pl-5 mt-1 space-y-0.5">
+            <li><strong>Power Automate / REST API Endpoint</strong> (HTTP POST/GET JSON ke SharePoint Document Library / List), atau</li>
+            <li><strong>Folder OneDrive / SharePoint Synced di PC</strong> (otomatis simpan/baca file JSON lokal yang langsung tersinkron ke SharePoint).</li>
+          </ul>
+        </div>
+
+        <div class="space-y-2.5">
+          <div>
+            <label class="block font-bold mb-1">SharePoint Site URL / Folder Referensi</label>
+            <input id="sp-site-url" type="text" placeholder="https://perusahaan.sharepoint.com/sites/MCC/Shared Documents/MemberPortfolio" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 font-mono text-[11px]" />
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Power Automate / SharePoint Webhook Endpoint (POST Save)</label>
+            <input id="sp-save-url" type="text" placeholder="https://prod-xx.southeastasia.logic.azure.com/workflows/..." class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 font-mono text-[11px]" />
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Power Automate / SharePoint Endpoint (GET Load Data)</label>
+            <input id="sp-load-url" type="text" placeholder="https://prod-xx.southeastasia.logic.azure.com/workflows/..." class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 font-mono text-[11px]" />
+          </div>
+          <label class="inline-flex items-center gap-2 cursor-pointer">
+            <input id="sp-autosave-enabled" type="checkbox" checked class="accent-emerald-500" />
+            <span class="font-bold">Auto-Save setiap ada import/perubahan filter &amp; layout drag-and-drop</span>
+          </label>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+          <div class="flex items-center gap-2">
+            <button id="btn-sp-pull" type="button" class="px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold cursor-pointer">↓ Tarik dari SharePoint</button>
+            <button id="btn-sp-push" type="button" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">↑ Simpan ke SharePoint</button>
+          </div>
+          <button id="btn-sp-backup-json" type="button" class="px-3 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 font-bold cursor-pointer">Simpan JSON (Local Sync)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CONTRACT SPECIFICATIONS (EXACTLY AS SPECIFIED IN IMAGE)
+    // =========================================================================
+    const DEFAULT_CONTRACT_SPECS = [
+      { no: 1, name: 'Gold 10 Troy Ounces Derivatives Contracts', symbol: 'G10', size: '10 oz', quotation: 'USD/oz', tickSize: 0.1, tickValue: 1.00 },
+      { no: 2, name: 'Nano Copper Derivatives Contracts', symbol: 'NCP', size: '1,000 lb', quotation: 'USD/lb', tickSize: 0.0005, tickValue: 0.50 },
+      { no: 3, name: 'Nano Gold Derivatives Contracts', symbol: 'NG1', size: '1 oz', quotation: 'USD/oz', tickSize: 0.1, tickValue: 0.10 },
+      { no: 4, name: 'Nano Platinum Derivatives Contracts', symbol: 'NPT', size: '5 oz', quotation: 'USD/oz', tickSize: 0.1, tickValue: 0.50 },
+      { no: 5, name: 'Nano Silver Derivatives Contracts', symbol: 'NSI', size: '100 oz', quotation: 'USD/oz', tickSize: 0.005, tickValue: 0.50 },
+      { no: 6, name: 'Nano Robusta Coffee Derivatives Contracts', symbol: 'NRC', size: '1 ton', quotation: 'USD/ton', tickSize: 1, tickValue: 1.00 },
+      { no: 7, name: 'Soybean Oil Derivatives Contracts', symbol: '2SO', size: '30,000 lb', quotation: 'cent/lb', tickSize: 0.01, tickValue: 3.00 }
+    ];
+
+    function getActiveSpecs() {
+      return (state.contractSpecs && state.contractSpecs.length) ? state.contractSpecs : DEFAULT_CONTRACT_SPECS;
+    }
+
+    function getSpecByTicker(ticker, product) {
+      const s = `${ticker || ''} ${product || ''}`.toUpperCase();
+      return getActiveSpecs().find(c => s.includes(String(c.symbol || '').toUpperCase())) || { symbol: 'UNK', tickSize: 0.01, tickValue: 1.00, quotation: 'USD' };
+    }
+
+    // =========================================================================
+    // 2. SAMPLE SEED DATA (FOR IMMEDIATE VISUALIZATION BEFORE CSV IMPORT)
+    // =========================================================================
+    const SEED_TRADES = [
+      { tradeId:'EP2305001', txId:'20261217001', date:'2026-12-17', execTime:'17/12/2026 09:15:10', subAccount:'10017890002', operatorId:'085C6382504-A', product:'F-XACM-NSI', contract:'F-XACM-NSI-202701', bs:'Buy', qty:10, price:42.850, amount:42850 },
+      { tradeId:'EP2305002', txId:'20261217001', date:'2026-12-17', execTime:'17/12/2026 09:15:10', subAccount:'10015550003', operatorId:'10015550003', product:'F-XACM-NSI', contract:'F-XACM-NSI-202701', bs:'Sell', qty:10, price:42.850, amount:42850 },
+      { tradeId:'EP2305003', txId:'20261217002', date:'2026-12-17', execTime:'17/12/2026 10:05:22', subAccount:'10017890002', operatorId:'085C6382504-A', product:'F-XACM-NSI', contract:'F-XACM-NSI-202701', bs:'Sell', qty:10, price:43.120, amount:43120 },
+      { tradeId:'EP2305004', txId:'20261217002', date:'2026-12-17', execTime:'17/12/2026 10:05:22', subAccount:'10015550003', operatorId:'10015550003', product:'F-XACM-NSI', contract:'F-XACM-NSI-202701', bs:'Buy', qty:10, price:43.120, amount:43120 },
+      { tradeId:'EP2305005', txId:'20261217003', date:'2026-12-17', execTime:'17/12/2026 11:20:00', subAccount:'10017770000', operatorId:'003C1110022-A', product:'F-XACM-2SO', contract:'F-XACM-2SO-202701', bs:'Buy', qty:5, price:45.20, amount:67800 },
+      { tradeId:'EP2305006', txId:'20261217003', date:'2026-12-17', execTime:'17/12/2026 11:20:00', subAccount:'10014500013', operatorId:'012C4440011-A', product:'F-XACM-2SO', contract:'F-XACM-2SO-202701', bs:'Sell', qty:5, price:45.20, amount:67800 },
+      { tradeId:'EP2305007', txId:'20261217004', date:'2026-12-17', execTime:'17/12/2026 13:10:05', subAccount:'10017770000', operatorId:'003C1110022-A', product:'F-XACM-2SO', contract:'F-XACM-2SO-202701', bs:'Sell', qty:5, price:45.45, amount:68175 },
+      { tradeId:'EP2305008', txId:'20261217004', date:'2026-12-17', execTime:'17/12/2026 13:10:05', subAccount:'10014500013', operatorId:'012C4440011-A', product:'F-XACM-2SO', contract:'F-XACM-2SO-202701', bs:'Buy', qty:5, price:45.45, amount:68175 },
+      { tradeId:'EP2305009', txId:'20261217005', date:'2026-12-17', execTime:'17/12/2026 14:40:12', subAccount:'10015550003', operatorId:'10015550003', product:'F-XACM-NCP', contract:'F-XACM-NCP-202701', bs:'Buy', qty:4, price:4.2500, amount:17000 },
+      { tradeId:'EP2305010', txId:'20261217006', date:'2026-12-17', execTime:'17/12/2026 14:40:12', subAccount:'10015550003', operatorId:'10015550003', product:'F-XACM-NCP', contract:'F-XACM-NCP-202701', bs:'Sell', qty:4, price:4.2550, amount:17020 },
+      { tradeId:'EP2305011', txId:'20261217007', date:'2026-12-17', execTime:'17/12/2026 15:12:30', subAccount:'10015550002', operatorId:'002C9988112-A', product:'F-XACM-NPT', contract:'F-XACM-NPT-202701', bs:'Buy', qty:6, price:985.2, amount:29556 },
+      { tradeId:'EP2305012', txId:'20261217007', date:'2026-12-17', execTime:'17/12/2026 15:12:30', subAccount:'10014500326', operatorId:'045C7788991-A', product:'F-XACM-NPT', contract:'F-XACM-NPT-202701', bs:'Sell', qty:6, price:985.2, amount:29556 },
+      { tradeId:'EP2305013', txId:'20261217008', date:'2026-12-17', execTime:'17/12/2026 16:00:45', subAccount:'10015550002', operatorId:'002C9988112-A', product:'F-XACM-NPT', contract:'F-XACM-NPT-202701', bs:'Sell', qty:6, price:991.5, amount:29745 },
+      { tradeId:'EP2305014', txId:'20261217008', date:'2026-12-17', execTime:'17/12/2026 16:00:45', subAccount:'10014500326', operatorId:'045C7788991-A', product:'F-XACM-NPT', contract:'F-XACM-NPT-202701', bs:'Buy', qty:6, price:991.5, amount:29745 }
+    ];
+
+    // =========================================================================
+    // 3. STATE & INDEXEDDB / SHAREPOINT PERSISTENCE
+    // =========================================================================
+    const STORE_KEY = 'mcc_member_portfolio_v1';
+    const state = {
+      rawTrades: [],
+      contractSpecs: DEFAULT_CONTRACT_SPECS.map(s => ({ ...s })),
+      xtPairs: [],
+      excludedXtKeys: new Set(),
+      charts: {},
+      spConfig: {
+        siteUrl: '',
+        saveUrl: '',
+        loadUrl: '',
+        autoSave: true
+      },
+      selectedProducts: null,
+      selectedSubAccounts: null,
+      hideTickCol: false,
+      layoutOrder: ['chart-vol-rank','chart-pl-rank','chart-product','chart-contract','tbl-product','tbl-contract']
+    };
+
+    const $ = id => document.getElementById(id);
+    const fmtInt = n => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 0 });
+    const fmtUSD = n => (n < 0 ? '-$' : '$') + Math.abs(Number(n || 0)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    function toast(msg, type = 'ok') {
+      const box = $('toast-container');
+      const el = document.createElement('div');
+      const color = type === 'err' ? 'bg-rose-700 border-rose-400' : type === 'info' ? 'bg-sky-700 border-sky-400' : 'bg-emerald-700 border-emerald-400';
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl text-white text-xs font-semibold shadow-lg border-l-4 ${color}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 3500);
+    }
+
+    function saveLocal() {
+      try {
+        const payload = {
+          rawTrades: state.rawTrades.slice(0, 15000),
+          contractSpecs: state.contractSpecs,
+          excludedXtKeys: Array.from(state.excludedXtKeys),
+          spConfig: state.spConfig,
+          layoutOrder: state.layoutOrder,
+          savedAt: new Date().toISOString()
+        };
+        localStorage.setItem(STORE_KEY, JSON.stringify(payload));
+        $('autosave-indicator').textContent = `Auto-Save: ${new Date().toLocaleTimeString('id-ID')}`;
+      } catch (e) {
+        $('autosave-indicator').textContent = 'Auto-Save: Cache Penuh (Gunakan SharePoint)';
+      }
+    }
+
+    function loadLocal() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.rawTrades) && parsed.rawTrades.length) {
+            state.rawTrades = parsed.rawTrades;
+          }
+          if (Array.isArray(parsed.excludedXtKeys)) {
+            state.excludedXtKeys = new Set(parsed.excludedXtKeys);
+          }
+          if (parsed.spConfig) state.spConfig = { ...state.spConfig, ...parsed.spConfig };
+          if (Array.isArray(parsed.contractSpecs) && parsed.contractSpecs.length) state.contractSpecs = parsed.contractSpecs;
+          if (Array.isArray(parsed.layoutOrder)) state.layoutOrder = parsed.layoutOrder;
+        }
+      } catch {}
+      if (!state.rawTrades.length) {
+        state.rawTrades = [...SEED_TRADES];
+      }
+    }
+
+    function updateSpStatusUI() {
+      const configured = Boolean(state.spConfig.saveUrl || state.spConfig.loadUrl);
+      $('sp-status-dot').className = configured ? 'w-2 h-2 rounded-full bg-emerald-400' : 'w-2 h-2 rounded-full bg-amber-400';
+      $('sp-status-badge').textContent = configured ? 'Connected' : 'Lokal';
+      $('sp-status-badge').className = configured ? 'text-[10px] font-mono text-emerald-300' : 'text-[10px] font-mono text-amber-300';
+    }
+
+    async function pushToSharePoint() {
+      saveLocal();
+      const url = state.spConfig.saveUrl.trim();
+      if (!url) {
+        toast('Isi URL Webhook SharePoint Save terlebih dahulu, atau gunakan Simpan JSON.', 'info');
+        return;
+      }
+      try {
+        toast('Menyimpan data ke SharePoint...', 'info');
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            app: 'Member Portfolio MCC@2026',
+            updatedAt: new Date().toISOString(),
+            totalTrades: state.rawTrades.length,
+            excludedXtKeys: Array.from(state.excludedXtKeys),
+            layoutOrder: state.layoutOrder,
+            contractSpecs: state.contractSpecs,
+            rawTrades: state.rawTrades
+          })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        toast('Berhasil disimpan ke SharePoint!');
+      } catch (e) {
+        toast(`Gagal simpan ke SharePoint: ${e.message}`, 'err');
+      }
+    }
+
+    async function pullFromSharePoint() {
+      const url = state.spConfig.loadUrl.trim();
+      if (!url) {
+        toast('Isi URL Webhook SharePoint GET terlebih dahulu.', 'info');
+        return;
+      }
+      try {
+        toast('Menarik data terbaru dari SharePoint...', 'info');
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (Array.isArray(data.rawTrades)) {
+          state.rawTrades = data.rawTrades;
+          if (Array.isArray(data.excludedXtKeys)) state.excludedXtKeys = new Set(data.excludedXtKeys);
+          if (Array.isArray(data.contractSpecs) && data.contractSpecs.length) state.contractSpecs = data.contractSpecs;
+          if (Array.isArray(data.layoutOrder)) state.layoutOrder = data.layoutOrder;
+          applySavedLayoutOrder();
+          detectCrosstrades();
+          populateFilters();
+          renderAll();
+          saveLocal();
+          toast(`Berhasil menarik ${state.rawTrades.length} transaksi dari SharePoint!`);
+        } else {
+          toast('Format JSON dari SharePoint tidak sesuai.', 'err');
+        }
+      } catch (e) {
+        toast(`Gagal tarik dari SharePoint: ${e.message}`, 'err');
+      }
+    }
+
+    // =========================================================================
+    // 4. CROSSTRADE DETECTION (Operator ID + Execution Time + Contract + B&S)
+    // =========================================================================
+    function detectCrosstrades() {
+      const map = new Map();
+      state.rawTrades.forEach((tr, idx) => {
+        const key = `${String(tr.operatorId).trim()}|${String(tr.execTime).trim()}|${String(tr.contract).trim()}`;
+        if (!map.has(key)) map.set(key, { key, operatorId: tr.operatorId, execTime: tr.execTime, contract: tr.contract, buys: [], sells: [] });
+        const g = map.get(key);
+        if (String(tr.bs).toLowerCase().startsWith('b')) g.buys.push({ ...tr, _idx: idx });
+        else g.sells.push({ ...tr, _idx: idx });
+      });
+
+      state.rawTrades.forEach(tr => { tr.isXt = false; tr.xtKey = null; });
+      const pairs = [];
+      for (const g of map.values()) {
+        if (g.buys.length > 0 && g.sells.length > 0) {
+          g.buys.forEach(b => { state.rawTrades[b._idx].isXt = true; state.rawTrades[b._idx].xtKey = g.key; });
+          g.sells.forEach(s => { state.rawTrades[s._idx].isXt = true; state.rawTrades[s._idx].xtKey = g.key; });
+          const buyLot = g.buys.reduce((a, b) => a + b.qty, 0);
+          const sellLot = g.sells.reduce((a, s) => a + s.qty, 0);
+          const subSet = [...new Set([...g.buys, ...g.sells].map(x => x.subAccount))];
+          const ids = [...g.buys, ...g.sells].map(x => x.tradeId);
+          pairs.push({
+            key: g.key,
+            operatorId: g.operatorId,
+            execTime: g.execTime,
+            contract: g.contract,
+            subAccounts: subSet.join(', '),
+            buyLot, sellLot, totalLot: buyLot + sellLot,
+            tradeIds: ids
+          });
+        }
+      }
+      state.xtPairs = pairs;
+      $('badge-xt-count').textContent = pairs.length;
+    }
+
+    // =========================================================================
+    // 5. FIFO REALIZED P/L CALCULATOR (PER SUB ACCOUNT & CONTRACT)
+    // =========================================================================
+    function computeFifoPL(trades) {
+      // Sort chronologically by execTime then tradeId
+      const sorted = [...trades].sort((a, b) => String(a.execTime).localeCompare(String(b.execTime)) || String(a.tradeId).localeCompare(String(b.tradeId)));
+      const books = new Map(); // key: subAccount|contract -> { longs: [], shorts: [], realizedPL: 0, matchedQty: 0 }
+      const productPL = new Map();
+      const contractPL = new Map();
+
+      for (const tr of sorted) {
+        const key = `${tr.subAccount}|${tr.contract}`;
+        if (!books.has(key)) books.set(key, { subAccount: tr.subAccount, contract: tr.contract, product: tr.product, longs: [], shorts: [], realizedPL: 0, matchedQty: 0 });
+        const book = books.get(key);
+        const spec = getSpecByTicker(tr.contract, tr.product);
+        const tickSize = spec.tickSize || 0.01;
+        const tickValue = spec.tickValue || 1.00;
+        let remQty = tr.qty;
+        const isBuy = String(tr.bs).toLowerCase().startsWith('b');
+
+        if (isBuy) {
+          while (remQty > 0 && book.shorts.length > 0) {
+            const open = book.shorts[0];
+            const match = Math.min(remQty, open.qty);
+            const pl = ((open.price - tr.price) / tickSize) * tickValue * match;
+            book.realizedPL += pl;
+            book.matchedQty += match;
+            productPL.set(tr.product, (productPL.get(tr.product) || 0) + pl);
+            contractPL.set(tr.contract, (contractPL.get(tr.contract) || 0) + pl);
+            open.qty -= match;
+            remQty -= match;
+            if (open.qty <= 0) book.shorts.shift();
+          }
+          if (remQty > 0) book.longs.push({ qty: remQty, price: tr.price });
+        } else {
+          while (remQty > 0 && book.longs.length > 0) {
+            const open = book.longs[0];
+            const match = Math.min(remQty, open.qty);
+            const pl = ((tr.price - open.price) / tickSize) * tickValue * match;
+            book.realizedPL += pl;
+            book.matchedQty += match;
+            productPL.set(tr.product, (productPL.get(tr.product) || 0) + pl);
+            contractPL.set(tr.contract, (contractPL.get(tr.contract) || 0) + pl);
+            open.qty -= match;
+            remQty -= match;
+            if (open.qty <= 0) book.longs.shift();
+          }
+          if (remQty > 0) book.shorts.push({ qty: remQty, price: tr.price });
+        }
+      }
+
+      // Aggregate per Sub Account
+      const subPL = new Map();
+      let totalPL = 0;
+      for (const b of books.values()) {
+        if (!subPL.has(b.subAccount)) subPL.set(b.subAccount, { subAccount: b.subAccount, realizedPL: 0, matchedQty: 0, openPos: 0 });
+        const s = subPL.get(b.subAccount);
+        s.realizedPL += b.realizedPL;
+        s.matchedQty += b.matchedQty;
+        const netOpen = b.longs.reduce((a, x) => a + x.qty, 0) - b.shorts.reduce((a, x) => a + x.qty, 0);
+        s.openPos += netOpen;
+        totalPL += b.realizedPL;
+      }
+
+      return { subPL, productPL, contractPL, totalPL };
+    }
+
+    // =========================================================================
+    // 6. FILTERED DATASET & RENDERING
+    // =========================================================================
+    function getFilteredTrades() {
+      const fDate = $('filter-date').value;
+      const fCont = $('filter-contract').value;
+      const includeXtGlobal = $('toggle-include-xt').checked;
+
+      return state.rawTrades.filter(tr => {
+        if (fDate && tr.date !== fDate) return false;
+        if (state.selectedProducts !== null && !state.selectedProducts.has(tr.product)) return false;
+        if (fCont !== 'ALL' && tr.contract !== fCont) return false;
+        if (state.selectedSubAccounts !== null && !state.selectedSubAccounts.has(String(tr.subAccount))) return false;
+        if (tr.isXt) {
+          if (!includeXtGlobal) return false;
+          if (state.excludedXtKeys.has(tr.xtKey)) return false;
+        }
+        return true;
+      });
+    }
+
+    function updateMultiSelectLabels(allProds, allSubs) {
+      const pCount = state.selectedProducts === null ? allProds.length : state.selectedProducts.size;
+      $('label-ms-product').textContent = (state.selectedProducts === null || pCount === allProds.length)
+        ? 'Produk: Semua'
+        : `Produk: ${pCount} dipilih`;
+      const sCount = state.selectedSubAccounts === null ? allSubs.length : state.selectedSubAccounts.size;
+      $('label-ms-sub').textContent = (state.selectedSubAccounts === null || sCount === allSubs.length)
+        ? 'Sub Account: Semua'
+        : `Sub Account: ${sCount} dipilih`;
+    }
+
+    function populateFilters() {
+      const prods = [...new Set(state.rawTrades.map(t => t.product))].sort();
+      const conts = [...new Set(state.rawTrades.map(t => t.contract))].sort();
+      const subs = [...new Set(state.rawTrades.map(t => String(t.subAccount)))].sort();
+
+      // Contract single select
+      const curCont = $('filter-contract').value;
+      $('filter-contract').innerHTML = `<option value="ALL">Semua Kontrak</option>` + conts.map(v => `<option value="${v}">${v}</option>`).join('');
+      if (conts.includes(curCont)) $('filter-contract').value = curCont;
+
+      // Multi-select Produk
+      $('list-ms-product').innerHTML = prods.map(v => {
+        const checked = state.selectedProducts === null || state.selectedProducts.has(v);
+        return `<label class="flex items-center gap-2 px-2 py-1 rounded hover:bg-slate-800 cursor-pointer">
+          <input type="checkbox" class="ms-product-cb accent-emerald-500 cursor-pointer" value="${v}" ${checked ? 'checked' : ''} />
+          <span class="truncate font-mono text-[11px] text-slate-200">${v}</span>
+        </label>`;
+      }).join('');
+
+      // Multi-select Sub Account
+      const qSub = ($('search-ms-sub')?.value || '').trim().toLowerCase();
+      const filteredSubs = qSub ? subs.filter(v => v.toLowerCase().includes(qSub)) : subs;
+      $('list-ms-sub').innerHTML = filteredSubs.map(v => {
+        const checked = state.selectedSubAccounts === null || state.selectedSubAccounts.has(v);
+        return `<label class="flex items-center gap-2 px-2 py-1 rounded hover:bg-slate-800 cursor-pointer">
+          <input type="checkbox" class="ms-sub-cb accent-emerald-500 cursor-pointer" value="${v}" ${checked ? 'checked' : ''} />
+          <span class="truncate font-mono text-[11px] text-slate-200">${v}</span>
+        </label>`;
+      }).join('');
+
+      updateMultiSelectLabels(prods, subs);
+    }
+
+    function applyTickColVisibility() {
+      const th = $('th-tick-col');
+      const btn = $('btn-show-tick-col');
+      if (th) th.classList.toggle('hidden', state.hideTickCol);
+      document.querySelectorAll('.td-tick-col').forEach(td => td.classList.toggle('hidden', state.hideTickCol));
+      if (btn) btn.classList.toggle('hidden', !state.hideTickCol);
+    }
+
+    function renderAll() {
+      const trades = getFilteredTrades();
+      const { subPL, productPL, contractPL, totalPL } = computeFifoPL(trades);
+
+      // Pair Frequency: Buy + Sell pair counted as 1 (grouped by Exchange Transaction ID, fallback to leg/2)
+      const uniqueTxIds = new Set(trades.map(t => t.txId).filter(Boolean));
+      const pairFreq = uniqueTxIds.size > 0 ? uniqueTxIds.size : Math.round(trades.length / 2);
+
+      const buyVol = trades.filter(t => String(t.bs).toLowerCase().startsWith('b')).reduce((a, b) => a + b.qty, 0);
+      const sellVol = trades.filter(t => !String(t.bs).toLowerCase().startsWith('b')).reduce((a, b) => a + b.qty, 0);
+      const grandVol = buyVol + sellVol; // Gross Leg Volume (Sub-Account activity)
+      const exchangeVol = grandVol / 2;  // Single-Sided Exchange Matched Volume (ETP-Falcon rekon)
+      const totalNotionalGross = trades.reduce((a, b) => a + (b.amount || 0), 0);
+      const totalNotionalSingle = totalNotionalGross / 2;
+      const activeSubs = new Set(trades.map(t => t.subAccount)).size;
+
+      const xtTradesInScope = state.rawTrades.filter(t => t.isXt);
+      const xtVol = xtTradesInScope.reduce((a, b) => a + b.qty, 0);
+
+      // Update KPI Cards
+      $('kpi-exchange-vol').textContent = fmtInt(exchangeVol);
+      $('kpi-total-vol').textContent = fmtInt(grandVol);
+      $('kpi-pair-freq').textContent = fmtInt(pairFreq);
+      $('kpi-total-legs').textContent = fmtInt(trades.length);
+      $('kpi-total-pl').textContent = fmtUSD(totalPL);
+      $('kpi-total-pl').className = `text-2xl font-extrabold font-mono mt-1 ${totalPL >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`;
+      $('kpi-notional').textContent = '$' + Math.round(totalNotionalSingle).toLocaleString('en-US');
+      $('kpi-notional-gross').textContent = '$' + Math.round(totalNotionalGross).toLocaleString('en-US');
+      $('kpi-active-subs').textContent = fmtInt(activeSubs);
+      $('kpi-xt-vol').textContent = fmtInt(xtVol);
+      $('kpi-xt-pairs').textContent = fmtInt(state.xtPairs.length);
+      $('kpi-xt-mode').textContent = $('toggle-include-xt').checked ? 'Dihitung' : 'Dikecualikan';
+
+      // Print Info
+      $('print-filter-info').textContent = `Tanggal: ${$('filter-date').value || 'Semua'} | Produk: ${$('label-ms-product').textContent.replace('Produk: ', '')} | Kontrak: ${$('filter-contract').value} | Crosstrade: ${$('toggle-include-xt').checked ? 'Dihitung' : 'Dikecualikan'}`;
+      $('print-timestamp').textContent = new Date().toLocaleString('id-ID');
+
+      // Aggregations
+      const bySub = new Map();
+      const byProd = new Map();
+      const byCont = new Map();
+
+      trades.forEach(tr => {
+        const isBuy = String(tr.bs).toLowerCase().startsWith('b');
+        // Sub Account
+        if (!bySub.has(tr.subAccount)) bySub.set(tr.subAccount, { subAccount: tr.subAccount, buy: 0, sell: 0, total: 0, legs: 0 });
+        const s = bySub.get(tr.subAccount);
+        if (isBuy) s.buy += tr.qty; else s.sell += tr.qty;
+        s.total += tr.qty;
+        s.legs++;
+
+        // Product
+        if (!byProd.has(tr.product)) byProd.set(tr.product, { product: tr.product, buy: 0, sell: 0, total: 0, txSet: new Set(), amount: 0 });
+        const p = byProd.get(tr.product);
+        if (isBuy) p.buy += tr.qty; else p.sell += tr.qty;
+        p.total += tr.qty;
+        p.amount += tr.amount || 0;
+        if (tr.txId) p.txSet.add(tr.txId);
+
+        // Contract
+        if (!byCont.has(tr.contract)) byCont.set(tr.contract, { contract: tr.contract, product: tr.product, buy: 0, sell: 0, total: 0, txSet: new Set() });
+        const c = byCont.get(tr.contract);
+        if (isBuy) c.buy += tr.qty; else c.sell += tr.qty;
+        c.total += tr.qty;
+        if (tr.txId) c.txSet.add(tr.txId);
+      });
+
+      const prodArr = [...byProd.values()].sort((a, b) => b.total - a.total);
+      const contArr = [...byCont.values()].sort((a, b) => b.total - a.total);
+      const subVolArr = [...bySub.values()]
+        .map(s => ({ ...s, marketVol: s.total / 2 }))
+        .sort((a, b) => b.marketVol - a.marketVol);
+      const subPLArr = [...subPL.values()].sort((a, b) => b.realizedPL - a.realizedPL);
+
+      // Overview Product Table
+      $('tbody-overview-product').innerHTML = prodArr.map(p => {
+        const pl = productPL.get(p.product) || 0;
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+            <td class="py-2 px-3 font-sans font-bold">${p.product}</td>
+            <td class="py-2 px-3 text-right font-bold text-emerald-500">${fmtInt(p.total / 2)}</td>
+            <td class="py-2 px-3 text-right text-slate-500 dark:text-slate-300">${fmtInt(p.total)}</td>
+            <td class="py-2 px-3 text-right">${fmtInt(p.txSet.size)}</td>
+            <td class="py-2 px-3 text-right font-bold ${pl >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${fmtUSD(pl)}</td>
+            <td class="py-2 px-3 text-right">$${Math.round(p.amount / 2).toLocaleString('en-US')}</td>
+          </tr>`;
+      }).join('');
+
+      // Overview Contract Table
+      $('tbody-overview-contract').innerHTML = contArr.map(c => {
+        const spec = getSpecByTicker(c.contract, c.product);
+        const pl = contractPL.get(c.contract) || 0;
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+            <td class="py-2 px-3 font-bold">${c.contract}</td>
+            <td class="py-2 px-3 font-sans">${c.product}</td>
+            <td class="td-tick-col py-2 px-3 text-right text-slate-400 cursor-pointer select-none" title="Klik 2x untuk sembunyikan">${spec.tickSize} / $${spec.tickValue.toFixed(2)}</td>
+            <td class="py-2 px-3 text-right font-bold text-emerald-500">${fmtInt(c.total / 2)}</td>
+            <td class="py-2 px-3 text-right text-slate-500 dark:text-slate-300">${fmtInt(c.total)}</td>
+            <td class="py-2 px-3 text-right">${fmtInt(c.txSet.size)}</td>
+            <td class="py-2 px-3 text-right font-bold ${pl >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${fmtUSD(pl)}</td>
+          </tr>`;
+      }).join('');
+
+      // Ranking Volume Table (Market Volume)
+      $('tbody-rank-vol').innerHTML = subVolArr.map((s, i) => {
+        const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1);
+        const share = exchangeVol ? ((s.marketVol / exchangeVol) * 100).toFixed(1) : '0.0';
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+            <td class="py-2 px-3 text-center font-bold">${medal}</td>
+            <td class="py-2 px-3 font-bold">${s.subAccount}</td>
+            <td class="py-2 px-3 text-right font-extrabold text-emerald-500">${fmtInt(s.marketVol)}</td>
+            <td class="py-2 px-3 text-right text-slate-400">${fmtInt(s.legs)}</td>
+            <td class="py-2 px-3 text-right">${share}%</td>
+          </tr>`;
+      }).join('');
+
+      // Ranking P/L Table
+      $('tbody-rank-pl').innerHTML = subPLArr.map((s, i) => {
+        const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1);
+        const badge = s.realizedPL > 0 ? '<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-500 text-[10px] font-bold">PROFIT</span>' : s.realizedPL < 0 ? '<span class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-500 text-[10px] font-bold">LOSS</span>' : '<span class="px-2 py-0.5 rounded bg-slate-500/15 text-slate-400 text-[10px] font-bold">FLAT</span>';
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+            <td class="py-2 px-3 text-center font-bold">${medal}</td>
+            <td class="py-2 px-3 font-bold">${s.subAccount}</td>
+            <td class="py-2 px-3 text-right">${fmtInt(s.matchedQty)}</td>
+            <td class="py-2 px-3 text-right">${fmtInt(s.openPos)}</td>
+            <td class="py-2 px-3 text-right font-extrabold ${s.realizedPL >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${fmtUSD(s.realizedPL)}</td>
+            <td class="py-2 px-3 text-right">${badge}</td>
+          </tr>`;
+      }).join('');
+
+      // Crosstrade Pairs Table
+      renderCrosstradeTable();
+
+      // Specs Table (Editable)
+      $('tbody-specs').innerHTML = getActiveSpecs().map((s, idx) => `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+          <td class="py-2.5 px-3">${idx + 1}</td>
+          <td class="py-2.5 px-3 font-sans font-bold">${s.name}</td>
+          <td class="py-2.5 px-3 font-extrabold text-emerald-600 dark:text-emerald-400">${s.symbol}</td>
+          <td class="py-2.5 px-3">${s.size}</td>
+          <td class="py-2.5 px-3 ${s.quotation === 'cent/lb' ? 'bg-amber-200/60 dark:bg-amber-500/20 font-bold text-amber-800 dark:text-amber-300' : ''}">${s.quotation}</td>
+          <td class="py-2.5 px-3 text-right">${s.tickSize}</td>
+          <td class="py-2.5 px-3 text-right font-bold">$${Number(s.tickValue).toFixed(2)}</td>
+          <td class="py-2.5 px-3 text-center whitespace-nowrap">
+            <button type="button" class="btn-spec-edit px-2 py-1 rounded bg-sky-500/15 hover:bg-sky-500/30 text-sky-600 dark:text-sky-400 text-[10px] font-bold cursor-pointer mr-1" data-idx="${idx}">Edit</button>
+            <button type="button" class="btn-spec-del px-2 py-1 rounded bg-rose-500/15 hover:bg-rose-500/30 text-rose-600 dark:text-rose-400 text-[10px] font-bold cursor-pointer" data-idx="${idx}">Hapus</button>
+          </td>
+        </tr>`).join('');
+
+      // Ledger Table
+      renderLedgerTable(trades);
+
+      // Apply Tick Col Visibility
+      applyTickColVisibility();
+
+      // Render Charts
+      renderCharts(subVolArr.slice(0, 10), subPLArr.slice(0, 10), prodArr, contArr);
+    }
+
+    function renderCrosstradeTable() {
+      if (!state.xtPairs.length) {
+        $('tbody-crosstrade').innerHTML = `<tr><td colspan="9" class="py-8 text-center text-slate-400 font-sans">Tidak ada Crosstrade terdeteksi (Operator ID sama + Waktu sama + Kontrak sama + Buy &amp; Sell).</td></tr>`;
+        return;
+      }
+      $('tbody-crosstrade').innerHTML = state.xtPairs.map(p => {
+        const checked = !state.excludedXtKeys.has(p.key);
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+            <td class="py-2 px-3 text-center">
+              <input type="checkbox" class="xt-pair-cb accent-emerald-500 w-4 h-4 cursor-pointer" data-xt-key="${p.key}" ${checked ? 'checked' : ''} />
+            </td>
+            <td class="py-2 px-3 font-bold text-rose-500">${p.operatorId}</td>
+            <td class="py-2 px-3">${p.execTime}</td>
+            <td class="py-2 px-3 font-bold">${p.contract}</td>
+            <td class="py-2 px-3">${p.subAccounts}</td>
+            <td class="py-2 px-3 text-right font-extrabold text-emerald-500">${fmtInt(p.totalLot)}</td>
+            <td class="py-2 px-3 text-[10px] text-slate-400">${p.tradeIds.slice(0, 4).join(', ')}${p.tradeIds.length > 4 ? '...' : ''}</td>
+          </tr>`;
+      }).join('');
+    }
+
+    function renderLedgerTable(trades) {
+      const q = ($('search-ledger').value || '').trim().toLowerCase();
+      const filtered = q ? trades.filter(t => `${t.tradeId} ${t.txId} ${t.subAccount} ${t.operatorId} ${t.contract}`.toLowerCase().includes(q)) : trades;
+      $('tbody-ledger').innerHTML = filtered.slice(0, 300).map(t => `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+          <td class="py-1.5 px-3 font-bold">${t.tradeId}</td>
+          <td class="py-1.5 px-3 text-slate-400">${t.txId || '-'}</td>
+          <td class="py-1.5 px-3">${t.date}</td>
+          <td class="py-1.5 px-3">${t.execTime}</td>
+          <td class="py-1.5 px-3 font-bold">${t.subAccount}</td>
+          <td class="py-1.5 px-3">${t.operatorId}</td>
+          <td class="py-1.5 px-3">${t.contract}</td>
+          <td class="py-1.5 px-3 text-center font-bold ${String(t.bs).toLowerCase().startsWith('b') ? 'text-sky-500' : 'text-rose-500'}">${t.bs}</td>
+          <td class="py-1.5 px-3 text-right font-bold">${t.qty}</td>
+          <td class="py-1.5 px-3 text-right">${t.price}</td>
+          <td class="py-1.5 px-3 text-right">${fmtUSD(t.amount)}</td>
+          <td class="py-1.5 px-3 text-center">${t.isXt ? '<span class="px-1.5 py-0.2 rounded bg-rose-500/20 text-rose-500 text-[9px] font-bold">XT</span>' : '-'}</td>
+        </tr>`).join('');
+    }
+
+    function renderCharts(topVol, topPL, prodArr, contArr) {
+      const isDark = document.documentElement.classList.contains('dark');
+      const textColor = isDark ? '#cbd5e1' : '#334155';
+      const gridColor = isDark ? 'rgba(148,163,184,0.12)' : 'rgba(100,116,139,0.15)';
+
+      Object.values(state.charts).forEach(ch => ch && ch.destroy());
+
+      // 1. Unified Volume Traded per Sub Account
+      state.charts.vol = new Chart($('chart-sub-vol'), {
+        type: 'bar',
+        data: {
+          labels: topVol.map(x => x.subAccount),
+          datasets: [
+            { label: 'Market Volume (Lot)', data: topVol.map(x => x.marketVol), backgroundColor: '#10b981', borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          scales: { x: { ticks: { color: textColor, font: { size: 10 } }, grid: { display: false } }, y: { ticks: { color: textColor }, grid: { color: gridColor } } },
+          plugins: { legend: { labels: { color: textColor } } }
+        }
+      });
+
+      // 2. Realized P/L Ranking
+      state.charts.pl = new Chart($('chart-sub-pl'), {
+        type: 'bar',
+        data: {
+          labels: topPL.map(x => x.subAccount),
+          datasets: [{
+            label: 'Realized P/L (USD)',
+            data: topPL.map(x => Number(x.realizedPL.toFixed(2))),
+            backgroundColor: topPL.map(x => x.realizedPL >= 0 ? '#10b981' : '#ef4444')
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          scales: { x: { ticks: { color: textColor, font: { size: 10 } }, grid: { display: false } }, y: { ticks: { color: textColor }, grid: { color: gridColor } } },
+          plugins: { legend: { labels: { color: textColor } } }
+        }
+      });
+
+      // 3. Product Doughnut
+      state.charts.prod = new Chart($('chart-prod-vol'), {
+        type: 'doughnut',
+        data: {
+          labels: prodArr.map(x => x.product),
+          datasets: [{
+            data: prodArr.map(x => x.total),
+            backgroundColor: ['#10b981','#0ea5e9','#f59e0b','#8b5cf6','#f43f5e','#14b8a6']
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: 'right', labels: { color: textColor, font: { size: 11 } } } }
+        }
+      });
+
+      // 4. Contract Volume Bar
+      state.charts.cont = new Chart($('chart-cont-vol'), {
+        type: 'bar',
+        data: {
+          labels: contArr.map(x => x.contract.replace('F-XACM-', '')),
+          datasets: [{ label: 'Total Traded (Lot)', data: contArr.map(x => x.total), backgroundColor: '#10b981', borderRadius: 6 }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          scales: { x: { ticks: { color: textColor, font: { size: 9 } }, grid: { display: false } }, y: { ticks: { color: textColor }, grid: { color: gridColor } } },
+          plugins: { legend: { labels: { color: textColor } } }
+        }
+      });
+    }
+
+    // =========================================================================
+    // 7. DRAG & DROP REPORT LAYOUT ENGINE
+    // =========================================================================
+    let draggedEl = null;
+
+    function applySavedLayoutOrder() {
+      const grid = $('draggable-grid');
+      state.layoutOrder.forEach(id => {
+        const el = grid.querySelector(`[data-card-id="${id}"]`);
+        if (el) grid.appendChild(el);
+      });
+    }
+
+    function initDragAndDrop() {
+      const grid = $('draggable-grid');
+      grid.addEventListener('dragstart', e => {
+        const card = e.target.closest('.drag-card');
+        if (!card) return;
+        draggedEl = card;
+        card.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+      });
+      grid.addEventListener('dragend', () => {
+        if (draggedEl) draggedEl.classList.remove('dragging');
+        grid.querySelectorAll('.drag-over').forEach(x => x.classList.remove('drag-over'));
+        draggedEl = null;
+        state.layoutOrder = [...grid.querySelectorAll('.drag-card')].map(c => c.dataset.cardId);
+        if (state.spConfig.autoSave) saveLocal();
+      });
+      grid.addEventListener('dragover', e => {
+        e.preventDefault();
+        const target = e.target.closest('.drag-card');
+        if (!target || target === draggedEl) return;
+        target.classList.add('drag-over');
+        const rect = target.getBoundingClientRect();
+        const after = (e.clientY - rect.top) > rect.height / 2;
+        if (after) target.after(draggedEl); else target.before(draggedEl);
+      });
+      grid.addEventListener('dragleave', e => {
+        const target = e.target.closest('.drag-card');
+        if (target) target.classList.remove('drag-over');
+      });
+    }
+
+    // =========================================================================
+    // 8. CSV / EXCEL IMPORT & MULTI-SHEET EXCEL EXPORT
+    // =========================================================================
+    function handleFileImport(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const wb = XLSX.read(data, { type: 'array' });
+          const sheet = wb.Sheets[wb.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+
+          const parsed = rows.map(r => {
+            const get = (...keys) => {
+              for (const k of keys) if (r[k] !== undefined && r[k] !== '') return r[k];
+              return '';
+            };
+            const qty = Number(get('Quantity', 'Qty', 'Lot', 'Volume')) || 0;
+            const price = Number(get('Trade Price', 'Price')) || 0;
+            const amount = Number(get('Contract/Premium Amount', 'Amount', 'Notional')) || 0;
+            return {
+              tradeId: String(get('Trade ID', 'TradeID')),
+              txId: String(get('Exchange Transaction ID', 'Tx ID', 'Transaction ID')),
+              date: String(get('Trading Date', 'Date')).slice(0, 10),
+              execTime: String(get('Execution Time', 'Time')),
+              subAccount: String(get('Sub Account', 'SubAccount', 'Account')),
+              operatorId: String(get('Operator ID', 'OperatorID')),
+              product: String(get('Parent Product', 'Product')),
+              contract: String(get('Contract Ticker', 'Contract', 'Symbol')),
+              bs: String(get('B/S', 'Side', 'Buy/Sell')),
+              qty, price, amount
+            };
+          }).filter(x => x.qty > 0 && x.contract);
+
+          if (!parsed.length) {
+            toast('File tidak memiliki baris transaksi valid.', 'err');
+            return;
+          }
+          state.rawTrades = parsed;
+          state.excludedXtKeys.clear();
+          detectCrosstrades();
+          populateFilters();
+          renderAll();
+          if (state.spConfig.autoSave) saveLocal();
+          toast(`Berhasil import ${fmtInt(parsed.length)} baris transaksi!`);
+        } catch (err) {
+          toast(`Gagal import file: ${err.message}`, 'err');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function exportToExcel() {
+      const trades = getFilteredTrades();
+      const { subPL, productPL, contractPL } = computeFifoPL(trades);
+      const wb = XLSX.utils.book_new();
+
+      // Sheet 1: Detail Buy/Sell
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(trades.map(t => ({
+        'Trade ID': t.tradeId,
+        'Pair Tx ID': t.txId,
+        'Trading Date': t.date,
+        'Execution Time': t.execTime,
+        'Sub Account': t.subAccount,
+        'Operator ID': t.operatorId,
+        'Product': t.product,
+        'Contract': t.contract,
+        'B/S': t.bs,
+        'Quantity (Lot)': t.qty,
+        'Trade Price': t.price,
+        'Amount (USD)': t.amount,
+        'Crosstrade': t.isXt ? 'YES' : 'NO'
+      }))), 'Buy_Sell_Detail');
+
+      // Sheet 2: Ranking Sub Account P/L
+      const rankPL = [...subPL.values()].sort((a, b) => b.realizedPL - a.realizedPL).map((s, i) => ({
+        Rank: i + 1,
+        'Sub Account': s.subAccount,
+        'Matched Qty': s.matchedQty,
+        'Open Position': s.openPos,
+        'Realized P/L (USD)': Number(s.realizedPL.toFixed(2))
+      }));
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rankPL), 'Ranking_PL');
+
+      // Sheet 3: Per Product
+      const prodRows = [...productPL.entries()].map(([prod, pl]) => ({ Product: prod, 'Realized P/L (USD)': Number(pl.toFixed(2)) }));
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(prodRows), 'PL_Per_Product');
+
+      // Sheet 4: Contract Specs
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(getActiveSpecs()), 'Contract_Specs');
+
+      XLSX.writeFile(wb, `Member_Portfolio_MCC_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      toast('Laporan Excel (.xlsx) berhasil diunduh!');
+    }
+
+    // =========================================================================
+    // 9. EVENT BINDINGS & INIT
+    // =========================================================================
+    function bindEvents() {
+      // Theme Toggle
+      $('btn-theme').addEventListener('click', () => {
+        const isDark = document.documentElement.classList.toggle('dark');
+        $('theme-icon').textContent = isDark ? '☀️' : '🌙';
+        renderAll();
+      });
+
+      // Tab Switching
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.nav-tab').forEach(b => {
+            b.className = 'nav-tab px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white hover:bg-slate-800 cursor-pointer flex items-center gap-1.5';
+          });
+          btn.className = 'nav-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white cursor-pointer flex items-center gap-1.5';
+          document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+          $(`tab-${btn.dataset.tab}`).classList.remove('hidden');
+        });
+      });
+
+      // Filters
+      ['filter-date','filter-contract','toggle-include-xt'].forEach(id => {
+        $(id).addEventListener('change', () => { renderAll(); if (state.spConfig.autoSave) saveLocal(); });
+      });
+      $('btn-date-all').addEventListener('click', () => { $('filter-date').value = ''; renderAll(); });
+      $('search-ledger').addEventListener('input', () => renderLedgerTable(getFilteredTrades()));
+
+      // Refresh
+      $('btn-refresh').addEventListener('click', () => {
+        if (state.spConfig.loadUrl) pullFromSharePoint();
+        else { detectCrosstrades(); populateFilters(); renderAll(); toast('Data di-refresh!'); }
+      });
+
+      // Reset Drag Layout
+      $('btn-reset-layout').addEventListener('click', () => {
+        state.layoutOrder = ['chart-vol-rank','chart-pl-rank','chart-product','chart-contract','tbl-product','tbl-contract'];
+        applySavedLayoutOrder();
+        saveLocal();
+        toast('Urutan laporan dikembalikan ke default.');
+      });
+
+      // Import & Export
+      $('btn-import-trigger').addEventListener('click', () => $('input-csv-file').click());
+      $('input-csv-file').addEventListener('change', e => { handleFileImport(e.target.files[0]); e.target.value = ''; });
+      $('btn-export-excel').addEventListener('click', exportToExcel);
+      $('btn-export-pdf').addEventListener('click', () => { window.print(); });
+
+      // Crosstrade Pair Checkboxes
+      $('tbody-crosstrade').addEventListener('change', e => {
+        const cb = e.target.closest('.xt-pair-cb');
+        if (!cb) return;
+        const key = cb.dataset.xtKey;
+        if (cb.checked) state.excludedXtKeys.delete(key); else state.excludedXtKeys.add(key);
+        renderAll();
+        if (state.spConfig.autoSave) saveLocal();
+      });
+      $('btn-xt-check-all').addEventListener('click', () => { state.excludedXtKeys.clear(); renderAll(); saveLocal(); });
+      $('btn-xt-uncheck-all').addEventListener('click', () => { state.xtPairs.forEach(p => state.excludedXtKeys.add(p.key)); renderAll(); saveLocal(); });
+
+
+      // Contract Specs CRUD (Editable P/L Config)
+      $('btn-spec-add-toggle').addEventListener('click', () => {
+        $('spec-edit-index').value = '-1';
+        $('form-spec').reset();
+        $('form-spec').classList.remove('hidden');
+        $('spec-name').focus();
+      });
+      $('btn-spec-cancel').addEventListener('click', () => {
+        $('form-spec').classList.add('hidden');
+        $('form-spec').reset();
+      });
+      $('btn-spec-reset').addEventListener('click', () => {
+        state.contractSpecs = DEFAULT_CONTRACT_SPECS.map(s => ({ ...s }));
+        saveLocal();
+        renderAll();
+        toast('Spesifikasi kontrak dikembalikan ke default.');
+      });
+      $('form-spec').addEventListener('submit', e => {
+        e.preventDefault();
+        const idx = parseInt($('spec-edit-index').value, 10);
+        const item = {
+          no: idx >= 0 ? idx + 1 : state.contractSpecs.length + 1,
+          name: $('spec-name').value.trim(),
+          symbol: $('spec-symbol').value.trim().toUpperCase(),
+          size: $('spec-size').value.trim(),
+          quotation: $('spec-quotation').value.trim(),
+          tickSize: parseFloat($('spec-tick-size').value),
+          tickValue: parseFloat($('spec-tick-value').value)
+        };
+        if (!item.symbol || !(item.tickSize > 0) || isNaN(item.tickValue)) {
+          toast('Symbol, Tick Size (>0), dan Tick Value wajib valid.', 'err');
+          return;
+        }
+        if (idx >= 0 && idx < state.contractSpecs.length) {
+          state.contractSpecs[idx] = item;
+          toast(`Konfigurasi ${item.symbol} diperbarui & P/L dihitung ulang.`);
+        } else {
+          state.contractSpecs.push(item);
+          toast(`Produk ${item.symbol} ditambahkan & P/L dihitung ulang.`);
+        }
+        $('form-spec').classList.add('hidden');
+        $('form-spec').reset();
+        saveLocal();
+        renderAll();
+      });
+      $('tbody-specs').addEventListener('click', e => {
+        const editBtn = e.target.closest('.btn-spec-edit');
+        const delBtn = e.target.closest('.btn-spec-del');
+        if (editBtn) {
+          const idx = parseInt(editBtn.dataset.idx, 10);
+          const s = state.contractSpecs[idx];
+          if (!s) return;
+          $('spec-edit-index').value = String(idx);
+          $('spec-name').value = s.name;
+          $('spec-symbol').value = s.symbol;
+          $('spec-size').value = s.size;
+          $('spec-quotation').value = s.quotation;
+          $('spec-tick-size').value = s.tickSize;
+          $('spec-tick-value').value = s.tickValue;
+          $('form-spec').classList.remove('hidden');
+          $('spec-name').focus();
+        } else if (delBtn) {
+          const idx = parseInt(delBtn.dataset.idx, 10);
+          const s = state.contractSpecs[idx];
+          if (!s) return;
+          state.contractSpecs.splice(idx, 1);
+          saveLocal();
+          renderAll();
+          toast(`Produk ${s.symbol} dihapus & P/L dihitung ulang.`);
+        }
+      });
+
+
+      // KPI Cards -> Switch to Detail Tab
+      document.querySelectorAll('.kpi-link').forEach(card => {
+        card.addEventListener('click', () => {
+          const target = card.dataset.kpiTarget;
+          const btn = document.querySelector(`.nav-tab[data-tab="${target}"]`);
+          if (btn) {
+            btn.click();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+        });
+      });
+
+      // Double-click to hide Tick Size / Value column
+      $('th-tick-col').addEventListener('dblclick', () => {
+        state.hideTickCol = true;
+        applyTickColVisibility();
+        toast('Kolom Tick Size / Value disembunyikan.');
+      });
+      $('tbody-overview-contract').addEventListener('dblclick', e => {
+        if (e.target.closest('.td-tick-col')) {
+          state.hideTickCol = true;
+          applyTickColVisibility();
+          toast('Kolom Tick Size / Value disembunyikan.');
+        }
+      });
+      $('btn-show-tick-col').addEventListener('click', () => {
+        state.hideTickCol = false;
+        applyTickColVisibility();
+      });
+
+      // Multi-select Dropdown Toggles & Outside Click
+      $('btn-ms-product').addEventListener('click', e => {
+        e.stopPropagation();
+        $('menu-ms-product').classList.toggle('hidden');
+        $('menu-ms-sub').classList.add('hidden');
+      });
+      $('btn-ms-sub').addEventListener('click', e => {
+        e.stopPropagation();
+        $('menu-ms-sub').classList.toggle('hidden');
+        $('menu-ms-product').classList.add('hidden');
+      });
+      document.addEventListener('click', e => {
+        if (!e.target.closest('#wrap-ms-product')) $('menu-ms-product').classList.add('hidden');
+        if (!e.target.closest('#wrap-ms-sub')) $('menu-ms-sub').classList.add('hidden');
+      });
+
+      // Multi-select Produk handlers
+      $('list-ms-product').addEventListener('change', () => {
+        const allProds = [...new Set(state.rawTrades.map(t => t.product))].sort();
+        const checked = [...$('list-ms-product').querySelectorAll('.ms-product-cb:checked')].map(cb => cb.value);
+        state.selectedProducts = checked.length === allProds.length ? null : new Set(checked);
+        updateMultiSelectLabels(allProds, [...new Set(state.rawTrades.map(t => String(t.subAccount)))]);
+        renderAll();
+      });
+      $('ms-product-all').addEventListener('click', () => {
+        state.selectedProducts = null;
+        populateFilters();
+        renderAll();
+      });
+      $('ms-product-none').addEventListener('click', () => {
+        state.selectedProducts = new Set();
+        populateFilters();
+        renderAll();
+      });
+
+      // Multi-select Sub Account handlers
+      $('search-ms-sub').addEventListener('input', () => populateFilters());
+      $('list-ms-sub').addEventListener('change', e => {
+        const allSubs = [...new Set(state.rawTrades.map(t => String(t.subAccount)))].sort();
+        if (state.selectedSubAccounts === null) state.selectedSubAccounts = new Set(allSubs);
+        const cb = e.target.closest('.ms-sub-cb');
+        if (cb) {
+          if (cb.checked) state.selectedSubAccounts.add(cb.value);
+          else state.selectedSubAccounts.delete(cb.value);
+        }
+        if (state.selectedSubAccounts.size === allSubs.length) state.selectedSubAccounts = null;
+        updateMultiSelectLabels([...new Set(state.rawTrades.map(t => t.product))], allSubs);
+        renderAll();
+      });
+      $('ms-sub-all').addEventListener('click', () => {
+        state.selectedSubAccounts = null;
+        populateFilters();
+        renderAll();
+      });
+      $('ms-sub-none').addEventListener('click', () => {
+        state.selectedSubAccounts = new Set();
+        populateFilters();
+        renderAll();
+      });
+
+      // SharePoint Modal
+      $('btn-open-sp').addEventListener('click', () => {
+        $('sp-site-url').value = state.spConfig.siteUrl || '';
+        $('sp-save-url').value = state.spConfig.saveUrl || '';
+        $('sp-load-url').value = state.spConfig.loadUrl || '';
+        $('sp-autosave-enabled').checked = state.spConfig.autoSave !== false;
+        $('modal-sharepoint').classList.remove('hidden');
+      });
+      $('btn-close-sp').addEventListener('click', () => {
+        state.spConfig.siteUrl = $('sp-site-url').value.trim();
+        state.spConfig.saveUrl = $('sp-save-url').value.trim();
+        state.spConfig.loadUrl = $('sp-load-url').value.trim();
+        state.spConfig.autoSave = $('sp-autosave-enabled').checked;
+        saveLocal();
+        updateSpStatusUI();
+        $('modal-sharepoint').classList.add('hidden');
+      });
+      $('btn-sp-push').addEventListener('click', () => {
+        state.spConfig.saveUrl = $('sp-save-url').value.trim();
+        pushToSharePoint();
+      });
+      $('btn-sp-pull').addEventListener('click', () => {
+        state.spConfig.loadUrl = $('sp-load-url').value.trim();
+        pullFromSharePoint();
+      });
+      $('btn-sp-backup-json').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify({ app: 'Member Portfolio MCC@2026', rawTrades: state.rawTrades, excludedXtKeys: Array.from(state.excludedXtKeys), contractSpecs: state.contractSpecs, layoutOrder: state.layoutOrder }, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `MemberPortfolio_SharePointBackup_${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        toast('Backup JSON diunduh!');
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadLocal();
+      updateSpStatusUI();
+      applySavedLayoutOrder();
+      initDragAndDrop();
+      detectCrosstrades();
+      populateFilters();
+      bindEvents();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
