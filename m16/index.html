@@ -6,7 +6,6 @@
 </script>
 
 
-
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Market Volume</title>
@@ -38,11 +37,16 @@ nav .on{background:#144522;color:#fff}.dark nav .on{background:#2f8a4c}
 .kpi{cursor:pointer;text-align:left}.kpi:hover{border-color:#2f8a4c}.kpi.sel{border:2px solid #2f8a4c}.kpi b{overflow-wrap:anywhere}
 #busy{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;z-index:20}#busy[hidden]{display:none}#busy div{background:#fff;color:#14231a;padding:18px 24px;border-radius:12px;font-weight:700;max-width:90vw}
 .cmx{margin:8px 0}.cmrow{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0;align-items:flex-start}.cmpick{border:1px solid #c9d8cf;border-radius:8px;background:#fff;min-width:260px}.cmpick summary{padding:6px 10px;cursor:pointer;font-weight:600}.cmpick>div{padding:6px 10px;max-height:190px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:4px;border-top:1px solid #dfe9e2}.cmpick .qa{grid-column:1/-1;font-size:12px}.cmpick .qa a{cursor:pointer;color:#1d6b3a;text-decoration:underline;margin-right:10px}body.dark .cmpick{background:#16221b;border-color:#2c4234}
+#impBan{position:sticky;top:0;z-index:61;background:#e3f0ff;color:#0b3a6b;padding:8px 14px;border-bottom:1px solid #9cc2ee;font-size:13px}.dark #impBan{background:#12304f;color:#cfe6ff;border-color:#2b5d92}#impBan[hidden]{display:none}#cfgBan{position:sticky;top:0;z-index:60;background:#fff3cd;color:#5c4a00;padding:8px 14px;border-bottom:1px solid #e0c766;font-size:13px}.dark #cfgBan{background:#4a3c10;color:#ffe9a0;border-color:#7a6620}#cfgBan[hidden]{display:none}.lgb{padding:2px 8px;font-size:12px}.lgt td{vertical-align:top;font-size:12px}.lgt td.mn{white-space:nowrap}
+.stg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-bottom:8px}.stg label{display:flex;flex-direction:column;gap:3px;font-size:12px}.stg input,.stg select{font-size:14px;padding:6px 8px}.stbar{height:10px;background:#dfe9e2;border-radius:5px;overflow:hidden;margin:6px 0}.stbar i{display:block;height:100%;width:0;background:#2e8b57}.dark .stbar{background:#2c4234}#bkBan{position:sticky;top:0;z-index:62;background:#ffe9e0;color:#7a2a10;padding:8px 14px;border-bottom:1px solid #f0b59e;font-size:13px}.dark #bkBan{background:#4d2416;color:#ffd6c4;border-color:#8a4a30}#bkBan[hidden]{display:none}
 </style></head><body>
 <header><h1>MARKET VOLUME</h1><button id="bLang"></button><button id="bSkin"></button>
 <button id="bImport">Import Trade Listing</button><button id="bKurs"></button><input type="file" id="fileKurs" accept=".csv,.xlsx,.xls" hidden><button id="bXls">Export Laporan Excel</button><button id="bPdf">Export Laporan PDF</button>
 <button id="bJson">Backup JSON</button><button id="bBackupX">Backup Excel</button><button id="bFolder">Pilih Folder Backup PC</button><button id="bFSync" hidden>⟳ Sinkron Folder</button><span id="fstat" class="muted"></span><button id="bClear">Hapus Data</button>
 <input type="file" id="file" multiple accept=".csv,.xlsx,.xls,.json" hidden></header>
+<div id="bkBan" hidden><span></span> <button id="bkNow" type="button">Backup JSON sekarang</button> <button id="bkLater" type="button">Ingatkan besok</button></div>
+<div id="impBan" class="ban" hidden><span></span> <button id="impBanBtn" type="button" hidden>Refresh</button></div>
+<div id="cfgBan" hidden><span></span> <button id="cfgBanBtn" type="button">Terapkan</button></div>
 <main>
 <div class="card muted" id="info" hidden></div>
 <div class="card filters">
@@ -56,8 +60,15 @@ nav .on{background:#144522;color:#fff}.dark nav .on{background:#2f8a4c}
 <label>Sumber kurs<select id="kmode"><option value="auto"></option><option value="import"></option><option value="manual"></option></select></label><label>Kurs manual<input type="number" id="kurs" min="0" step="1" placeholder="opsional" style="width:110px"></label><label>&nbsp;<button id="bFill">Isi kurs per tanggal</button></label><label>&nbsp;<button id="bReset">Reset filter</button></label></div>
 <div class="kpis" id="kpis"></div><div id="detail"></div>
 <div class="card"><h3 class="toggle" data-toggle="algo"></h3><div id="box_algo"><p><label><span id="algoCmT"></span> <select id="algoCm"></select></label> <span class="muted" id="algoCmNote"></span></p><div class="scroll"><table id="algo"></table></div><p><label><span id="nltText"></span> <input id="nltCm" style="width:220px"></label></p><p><label><span id="xtT"></span> <input type="date" id="xtFrom"></label> <label><span id="xtT2"></span> <input type="date" id="xtTo"></label> <button id="xtClr" type="button"></button> <span class="muted" id="xtNote"></span></p><div class="cmx"><b id="xcT"></b><div class="cmrow"><details id="xcSubD" class="cmpick"><summary id="xcSubS"></summary><div id="xcSubL"></div></details><details id="xcIdD" class="cmpick"><summary id="xcIdS"></summary><div id="xcIdL"></div></details></div><div class="muted" id="xcNote"></div></div>
-<p><label><span id="lkT"></span> <input type="date" id="lockDt"></label> <button id="lkClr" type="button"></button> <span class="muted" id="lkNote"></span></p>
+<p><label><span id="lkT"></span> <input type="date" id="lockDt"></label> <button id="lkClr" type="button"></button> <span class="muted" id="lkNote"></span> <b id="lkWarn" style="color:#c0392b;font-size:12px"></b></p>
 <p><span id="cfgStat" class="muted"></span> <button id="bBk" type="button"></button></p><div class="muted" id="algoNote"></div></div></div>
+<div class="card" id="stCard"><h3>Penyimpanan data</h3>
+<div class="stg"><label>Penyimpanan utama<select id="stMode"><option value="folder">Folder (disarankan)</option><option value="browser">Browser saja (IndexedDB)</option></select></label>
+<label>Cache browser: hari terakhir<input id="stDays" type="number" min="0" max="3650"></label>
+<label>Pengingat backup JSON (hari, 0 = mati)<input id="stBk" type="number" min="0" max="365"></label>
+<label>Catatan alamat folder (pengingat, bukan untuk membuka)<input id="stNote" placeholder="mis. C:\Users\...\OneDrive\MarketVolume"></label></div>
+<p><button id="stPickMain" type="button">Pilih / ganti folder utama</button> <button id="stPickBk" type="button">Pilih / ganti folder cadangan konfigurasi</button> <button id="stPersist" type="button">Minta penyimpanan permanen</button> <button id="stTrim" type="button">Terapkan cache sekarang</button></p>
+<div class="stbar"><i id="stFill"></i></div><div class="muted" id="stInfo"></div></div>
 <div class="card"><h3 class="toggle" data-toggle="vol"></h3><div id="box_vol"><div class="kpis" id="kpis2"></div></div></div>
 <nav id="nav"></nav><div id="view"></div>
 </main><div id="tip"></div><div id="busy" hidden><div></div></div>
@@ -85,7 +96,7 @@ const T=x=>lang=='en'?(EN[x]||x):x;
 const STATUS=['Normal','NLT','NLT Transfer','Crosstrade','Cross Trader Id','Expiry','Position Transfer','Reversal','Lainnya'];
 const PREFIX={MN:'NLT',EP:'Normal',SY:'Expiry',PA:'Position Transfer',RE:'Reversal'};
 const DIM={cm:'CM / Member',firm:'Firm ID',pa:'PA / Client',prod:'Produk',con:'Kontrak',day:'Tanggal',mon:'Bulan',yr:'Tahun'};
-const TABS=['Ringkasan','Produk','Notional Value','Open Interest','Kontrak x CM','Per Member (CM)','Per Firm ID','Per Kontrak','Per PA','Per Periode','Data Transaksi'];
+const TABS=['Ringkasan','Produk','Notional Value','Open Interest','Kontrak x CM','Per Member (CM)','Per Firm ID','Per Kontrak','Per PA','Per Periode','Data Transaksi','Log & Undo'];
 let rows=[],tab=TABS[0],folder=null,off=new Set(),OI={},oiDate='';
 try{off=new Set(JSON.parse(localStorage.getItem('vt_off'))||[])}catch{}
 const esc=v=>String(v).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
@@ -220,7 +231,7 @@ async function streamCSV(file,put){const reader=file.stream().pipeThrough(new Te
  if(f||r.length)end()}
 /* Backup JSON buatan dashboard ini: satu baris data per baris teks */
 async function readJSON(file,put){const start=await file.slice(0,2000000).text(),nl=start.indexOf('\n');
- const meta=j=>{if(j.off){off=new Set(j.off);if(j.nltCm===undefined)off.add('NLT Transfer')}if(j.nltCm!==undefined){nltCm=j.nltCm;store('vt_nltcm',nltCm)}store('vt_off',JSON.stringify([...off]));if(j.oi&&typeof j.oi=='object'){Object.assign(OI,j.oi);oiSave()}if(j.rates)addRates(Object.entries(j.rates).map(([Date,Rate])=>({Date,Rate})))};
+ const meta=j=>{if(!folder){if(j.off){off=new Set(j.off);if(j.nltCm===undefined)off.add('NLT Transfer')}if(j.nltCm!==undefined){nltCm=j.nltCm;store('vt_nltcm',nltCm)}store('vt_off',JSON.stringify([...off]))}if(j.oi&&typeof j.oi=='object'){Object.assign(OI,j.oi);oiSave()}if(j.rates)addRates(Object.entries(j.rates).map(([Date,Rate])=>({Date,Rate})))};
  if(nl>0&&start.slice(0,nl).endsWith('"data":[')){meta(JSON.parse(start.slice(0,nl)+']}'));
   const reader=file.stream().pipeThrough(new TextDecoderStream()).getReader();let rest='',first=true,n=0;
   for(;;){const {value,done}=await reader.read();const lines=(rest+(value||'')).split('\n');rest=done?'':lines.pop();
@@ -231,12 +242,18 @@ async function readJSON(file,put){const start=await file.slice(0,2000000).text()
 function db(){return new Promise((ok,no)=>{const q=indexedDB.open('vol_dash',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}
 const CHUNK=20000;
 const req=q=>new Promise((ok,no)=>{q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
-async function persist(){try{const d=await db(),st=()=>d.transaction('s','readwrite').objectStore('s');
-  const old=await req(st().get('meta')),gen=(old?.gen||0)+1,count=Math.ceil(rows.length/CHUNK);
-  for(let i=0;i<count;i++){await req(st().put(rows.slice(i*CHUNK,(i+1)*CHUNK),`g${gen}_${i}`));await working('Menyimpan data ','Saving data ',`${i+1}/${count}`)}
+let STO={mode:'folder',cacheDays:90,note:'',bkDays:7};try{Object.assign(STO,JSON.parse(localStorage.getItem('vt_store')||'{}'))}catch{}
+const stoSave=()=>{try{localStorage.setItem('vt_store',JSON.stringify(STO))}catch{}};
+/* baris yang boleh dibuang dari IndexedDB: hanya hari LAMA yang sudah tersimpan utuh di folder utama (jumlah baris sama) */
+function cacheRows(){if(!(STO.mode=='folder'&&folder))return rows;let mx='';const cnt=new Map();for(const r of rows){if(r.day>mx)mx=r.day;cnt.set(r.day,(cnt.get(r.day)||0)+1)}
+ const cut=mx?new Date(new Date(mx+'T00:00:00Z').getTime()-Math.max(0,STO.cacheDays-1)*864e5).toISOString().slice(0,10):'';
+ return rows.filter(r=>(STO.cacheDays>0&&r.day>=cut)||!(fdays.has(r.day)&&fcount.get(r.day)===cnt.get(r.day)))}
+async function persist(){let gen=0,count=0,d=null;try{d=await db();const st=()=>d.transaction('s','readwrite').objectStore('s'),list=cacheRows();
+  const old=await req(st().get('meta'));gen=(old?.gen||0)+1;count=Math.ceil(list.length/CHUNK);
+  for(let i=0;i<count;i++){await req(st().put(list.slice(i*CHUNK,(i+1)*CHUNK),`g${gen}_${i}`));await working('Menyimpan data ','Saving data ',`${i+1}/${count}`)}
   await req(st().put({gen,count},'meta'));
   for(let i=0;i<(old?.count||0);i++)await req(st().delete(`g${old.gen}_${i}`));await req(st().delete('rows'));return true}
- catch(e){alert((lang=='en'?'Data could not be saved in the browser; make a backup. ':'Data tidak bisa disimpan di browser; segera backup. ')+e.message);return false}}
+ catch(e){try{if(d)for(let i=0;i<count;i++)await req(d.transaction('s','readwrite').objectStore('s').delete(`g${gen}_${i}`))}catch{}alert((lang=='en'?'Data could not be saved in the browser (storage full?); partial writes were cleaned up and the older saved data is intact. Make a backup now. ':'Data tidak bisa disimpan di browser (penyimpanan penuh?); tulisan yang setengah jalan sudah dibersihkan dan data tersimpan sebelumnya tetap utuh. Segera backup. ')+e.message);return false}}
 async function load(){try{const d=await db(),st=()=>d.transaction('s').objectStore('s');const meta=await req(st().get('meta'));
   if(meta){rows=[];for(let i=0;i<meta.count;i++){for(const r of await req(st().get(`g${meta.gen}_${i}`))||[])rows.push(r);await working('Memuat data ','Loading data ',`${i+1}/${meta.count}`)}}
   else rows=await req(st().get('rows'))||[];OI=(await req(st().get('oi')))||{}}catch{}
@@ -248,7 +265,15 @@ function oiPut(o){const c=curOI;c.n++;const an=String(o['Account Number']||'').t
  if(!an||/^ACM/i.test(an)||/exchange position/i.test(nm))return; /* sisi bursa/CH = cermin posisi member */
  const con=String(o['Contract Ticker']||'').trim(),q=oiNum(o['Open Quantity']),pa=String(o['Sub Account']||'(Kosong)').trim(),prod=String(o['Parent Product']||con.replace(/-\d{6}$/,'')).trim(),td=normDate(o['Trade Date']);
  if(!con||!q)return;if(td>c.max)c.max=td;const k=an+'|'+pa+'|'+con;let a=c.m.get(k);if(!a){a=[an,pa,con,prod,0,0];c.m.set(k,a)}a[q>0?4:5]+=Math.abs(q)}
-async function importFiles(files,silent){const list=[...files],x=adder(),oiMsg=[];
+const IMPLK='_import.lock.json';let IMPN=0,impSeen=null;
+async function impLockGet(){if(!folder)return null;try{const l=await fReadJson(await fDir('data',true),IMPLK);return l&&l.pid&&l.pid!==PCID&&Date.now()-l.at<600000?l:null}catch{return null}}
+async function impLockSet(on,info){if(!folder)return;try{const d=await fDir('data',true);if(on)await fWrite(d,IMPLK,new Blob([JSON.stringify({pid:PCID,pc:PCN,op:OPN,at:Date.now(),info:info||''})]));else{const l=await fReadJson(d,IMPLK);if(l&&l.pid==PCID){try{await d.removeEntry(IMPLK)}catch{await fWrite(d,IMPLK,new Blob(['{}']))}}}}catch{}}
+async function impEnter(info){if(!folder)return;if(IMPN++==0)await impLockSet(true,info)}
+async function impLeave(){if(IMPN>0&&--IMPN==0)await impLockSet(false)}
+async function importFiles(files,silent){if(STO.mode=='folder'&&STO.cacheDays==0&&(!folder||fpend)){alert(lang=='en'?'Main folder mode with browser cache = 0: choose/reconnect the main folder first, otherwise the import would not be saved.':'Mode folder utama dengan cache browser = 0: pilih/sambungkan folder utama dulu, kalau tidak hasil import tidak akan tersimpan.');return}let other=false;if(folder&&!silent){const l=await impLockGet();other=!!l;if(l&&!confirm((lang=='en'?`${l.pc}${l.op?' ('+l.op+')':''} has been importing since ${new Date(l.at).toLocaleTimeString()}. Importing at the same time can overwrite daily files. Continue anyway?`:`${l.pc}${l.op?' ('+l.op+')':''} sedang import sejak ${new Date(l.at).toLocaleTimeString()}. Import bersamaan bisa menimpa file harian. Tetap lanjutkan?`)))return}
+ if(other)return importFiles0(files,silent); /* PC lain sedang import: jangan timpa penanda miliknya */
+ await impEnter([...files].map(f=>f.name).join(', '));try{return await importFiles0(files,silent)}finally{await impLeave()}}
+async function importFiles0(files,silent){const list=[...files],x=adder(),oiMsg=[];
  for(const f of list){try{await working('Membaca ','Reading ',f.name);const ext=f.name.split('.').pop().toLowerCase();
    curOI={m:new Map(),n:0,max:''};const put=o=>('Open Quantity' in o)?oiPut(o):x.put(o);
    if(ext=='csv')await streamCSV(f,put);
@@ -260,8 +285,8 @@ async function importFiles(files,silent){const list=[...files],x=adder(),oiMsg=[
   }catch(e){alert((lang=='en'?`Failed to read ${f.name}: ${e.message}`:`Gagal membaca ${f.name}: ${e.message}`))}}
  await working('Menghitung…','Calculating…');classify();await persist();if(oiMsg.length)await oiSave();
  await working('Menampilkan…','Rendering…');options();render();
- if(folder&&x.n.add){await backupJSON();await fSaveDays();await fSaveKurs()}if(folder&&oiMsg.length)await fSaveOI();busy();await tick();
- const {add:a,dup:d,bad:b}=x.n;if(silent)return x.n;
+ if(folder&&x.n.add){if(STO.mode!='folder'){BKAUTO=1;await backupJSON();BKAUTO=0}await fSaveDays();await fSaveKurs();if(STO.mode=='folder'&&cacheRows().length<rows.length)await persist()}if(folder&&oiMsg.length)await fSaveOI();busy();await tick();
+ const {add:a,dup:d,bad:b}=x.n;logAdd('import','','Import','','',list.map(f=>f.name).join(', ')+(lang=='en'?` — new ${a}, duplicates ${d}, invalid ${b}`:` — baru ${a}, duplikat ${d}, tidak valid ${b}`));if(silent)return x.n;
  alert((lang=='en'?`Import finished: ${num(a)} new rows, ${num(d)} duplicates skipped, ${num(b)} invalid rows.`:`Import selesai: ${num(a)} baris baru, ${num(d)} duplikat dilewati, ${num(b)} baris tidak valid.`)+(oiMsg.length?'\nOpen Interest → '+oiMsg.join('; '):''))}
 
 
@@ -300,8 +325,8 @@ const fSaveOI=async()=>{if(!folder)return;try{await fWrite(await fDir('data',tru
 async function fInbox(){if(!folder)return;let ib;try{ib=await fDir('inbox',true)}catch{return}
  const dd=await fDir('data',true),done=(await fReadJson(dd,'_processed.json'))||{},todo=[];
  for await(const [n,h] of ib.entries()){if(h.kind!='file'||!/\.(csv|xlsx|xls|json)$/i.test(n))continue;const f=await h.getFile(),k=n+'|'+f.size+'|'+f.lastModified;if(!done[k])todo.push([k,f])}
- if(!todo.length)return;let a=0,du=0,bd=0;
- for(const [k,f] of todo){const n=await importFiles([f],true);if(n){a+=n.add;du+=n.dup;bd+=n.bad}done[k]=new Date().toISOString()}
+ if(!todo.length)return;{const l=await impLockGet();if(l){fstat(`inbox: ${todo.length} file — ${lang=='en'?'waiting, import in progress on ':'menunggu, sedang import oleh '}${l.pc}`);return}}let a=0,du=0,bd=0;
+ await impEnter('inbox');try{for(const [k,f] of todo){const n=await importFiles([f],true);if(n){a+=n.add;du+=n.dup;bd+=n.bad}done[k]=new Date().toISOString()}}finally{await impLeave()}
  await fWrite(dd,'_processed.json',new Blob([JSON.stringify(done)]));
  fstat(`inbox: ${todo.length} file · +${num(a)} ${lang=='en'?'new rows':'baris baru'}, ${num(du)} ${lang=='en'?'duplicates':'duplikat'}`)}
 async function fSync(){if(!folder)return;$('bFSync').hidden=false;
@@ -315,13 +340,16 @@ async function fSync(){if(!folder)return;$('bFSync').hidden=false;
    Utama : folder bersama (folder SharePoint yang disinkronkan OneDrive) -> data/_config.json
    Cadangan: folder lokal PC ini -> vt-config.json (salinan; dipakai bila folder bersama tidak bisa dibaca) */
 let bk=null,bkPend=null,cfgAt=0;try{cfgAt=+localStorage.getItem('vt_cfgat')||0}catch{}
-const cfgGet=pending=>({v:1,app:'Market Volume',updatedAt:cfgAt,pending:!!pending,off:[...off].sort(),nltCm,xtFrom,xtTo,xtSub,xtId,lockDate});
+const cfgCore=()=>({off:[...off].sort(),nltCm,xtFrom,xtTo,xtSub:[...xtSub],xtId:[...xtId],lockDate});
+const cfgGet=pending=>Object.assign({v:1,app:'Market Volume',updatedAt:cfgAt,pending:!!pending,by:{op:OPN,pc:PCN}},cfgCore());
 const cfgBlob=o=>new Blob([JSON.stringify(o,null,1)]);
-function cfgApply(c){off=new Set(c.off||[]);if(c.nltCm!==undefined)nltCm=c.nltCm;xtFrom=c.xtFrom||'';xtTo=c.xtTo||'';xtSub=Array.isArray(c.xtSub)?c.xtSub:[];xtId=Array.isArray(c.xtId)?c.xtId:[];lockDate=c.lockDate||'';cfgAt=c.updatedAt||0;
- store('vt_off',JSON.stringify([...off]));store('vt_nltcm',nltCm);store('vt_nltinit','1');store('vt_xtfrom',xtFrom);store('vt_xtto',xtTo);store('vt_xtsub',JSON.stringify(xtSub));store('vt_xtid',JSON.stringify(xtId));store('vt_lock',lockDate);store('vt_cfgat',String(cfgAt))}
+function cfgAssign(c){off=new Set(c.off||[]);if(c.nltCm!==undefined)nltCm=c.nltCm;xtFrom=c.xtFrom||'';xtTo=c.xtTo||'';xtSub=Array.isArray(c.xtSub)?c.xtSub:[];xtId=Array.isArray(c.xtId)?c.xtId:[];lockDate=c.lockDate||'';
+ store('vt_off',JSON.stringify([...off]));store('vt_nltcm',nltCm);store('vt_nltinit','1');store('vt_xtfrom',xtFrom);store('vt_xtto',xtTo);store('vt_xtsub',JSON.stringify(xtSub));store('vt_xtid',JSON.stringify(xtId));store('vt_lock',lockDate)}
+let CFGP=JSON.parse(JSON.stringify(cfgCore()));
+function cfgApply(c){cfgAssign(c);cfgAt=c.updatedAt||0;store('vt_cfgat',String(cfgAt));CFGP=JSON.parse(JSON.stringify(cfgCore()))}
 function cfgStatus(sh,lo){const en=lang=='en',e=$('cfgStat');if(!e)return;
  e.textContent=(folder?(sh===true?(en?'Shared (SharePoint) ✔':'Bersama (SharePoint) ✔'):sh===false?(en?'Shared (SharePoint) ✖ unavailable — using local backup':'Bersama (SharePoint) ✖ tidak tersedia — memakai cadangan lokal'):'…'):(en?'No shared folder chosen — saved in this browser only':'Folder bersama belum dipilih — tersimpan di browser ini saja'))+' · '+(bk?(lo===true?(en?'Local backup ✔':'Cadangan lokal ✔'):lo===false?(en?'Local backup ✖':'Cadangan lokal ✖'):(en?'Local backup …':'Cadangan lokal …')):(en?'No local backup folder':'Folder cadangan lokal belum dipilih'))+' · '+new Date().toLocaleTimeString()}
-async function cfgSave(){cfgAt=Date.now();store('vt_cfgat',String(cfgAt));let sh=null,lo=null;
+async function cfgSave(){cfgLogDiff();cfgAt=Date.now();store('vt_cfgat',String(cfgAt));let sh=null,lo=null;
  if(folder){try{await fWrite(await fDir('data',true),'_config.json',cfgBlob(cfgGet(false)));sh=true}catch{sh=false}}
  if(bk){try{await fWrite(bk,'vt-config.json',cfgBlob(cfgGet(sh===false)));lo=true}catch{lo=false}}
  cfgStatus(sh,lo)}
@@ -336,8 +364,82 @@ async function cfgLoad(){let sh=null,lo=null,reach=false;
  let shOk=folder?(reach?true:false):null,loOk=null;
  if(push&&reach){try{await fWrite(await fDir('data',true),'_config.json',cfgBlob(cfgGet(false)))}catch{shOk=false}}
  if(bk&&(reach||!lo)){try{await fWrite(bk,'vt-config.json',cfgBlob(cfgGet(folder&&shOk===false)));loOk=true}catch{loOk=false}}else if(bk)loOk=!!lo;
- cfgStatus(shOk,loOk);if(use){classify();options();render()}}
+ cfgStatus(shOk,loOk);await logLoad();logSave();if(use){classify();options();render()}else if(tab=='Log & Undo')render()}
 async function bkRestore(){try{const d=await db(),h=await req(d.transaction('s').objectStore('s').get('bkHandle'));if(!h)return;if(await h.queryPermission({mode:'readwrite'})=='granted')bk=h;else bkPend=h}catch{}}
+/* ===== Log aktivitas & Undo =====
+   Setiap PC menulis file sendiri: data/log-<id PC>.jsonl (folder bersama) + salinan di folder cadangan lokal; tab menggabungkan semua PC. */
+const rnd=()=>Math.random().toString(36).slice(2,6);
+let PCID='',PCN='',OPN='',LOGM=new Map(),askedOp=false,UNDOREF=null,logT=0,BKAUTO=0,logF={q:'',k:'all'};
+try{PCID=localStorage.getItem('vt_pcid')||'';PCN=localStorage.getItem('vt_pcn')||'';OPN=localStorage.getItem('vt_op')||'';for(const e of JSON.parse(localStorage.getItem('vt_log')||'[]'))LOGM.set(e.id,e)}catch{}
+if(!PCID){PCID='pc'+rnd()+rnd();store('vt_pcid',PCID)}if(!PCN){PCN='PC-'+PCID.slice(2,6).toUpperCase();store('vt_pcn',PCN)}
+const LBLS={off:['Status Algo tidak dihitung','Statuses not counted'],nltCm:['CM NLT Transfer','NLT Transfer CMs'],xtFrom:['Cross Trader Id aktif mulai','Cross Trader Id active from'],xtTo:['Cross Trader Id aktif s/d','Cross Trader Id active to'],xtSub:['Filter CM CrossTrade (Sub Account)','CrossTrade CM filter (Sub Account)'],xtId:['Filter CM CrossTradeID (Operator ID)','CrossTradeID CM filter (Operator ID)'],lockDate:['Lock Date','Lock Date']};
+const LBL=k=>(LBLS[k]||[k,k])[lang=='en'?1:0];
+const fmtV=(k,v)=>{const en=lang=='en';if(k=='off')return Array.isArray(v)&&v.length?v.join(', '):(en?'(none)':'(tidak ada)');if(k=='xtSub'||k=='xtId')return !v||!v.length?(en?'All CMs':'Semua CM'):v[0]=='-'?(en?'No CM':'Tidak ada CM'):v.join(', ');return v===''||v==null?(en?'(empty)':'(kosong)'):String(v)};
+function logAdd(act,key,label,oldv,newv,note,ref){const e={id:Date.now().toString(36)+rnd(),t:Date.now(),pid:PCID,pc:PCN,op:OPN,act,key:key||'',old:oldv,nw:newv,note:note||'',ref:ref||''};LOGM.set(e.id,e);logSave();if($('view')&&tab=='Log & Undo')render();return e}
+function logSave(){clearTimeout(logT);logT=setTimeout(logFlush,700)}
+async function logFlush(){const own=[...LOGM.values()].filter(e=>e.pid==PCID).sort((a,b)=>a.t-b.t);store('vt_log',JSON.stringify(own.slice(-1500)));const txt=own.map(e=>JSON.stringify(e)).join('\n')+'\n',nm=`log-${PCID}.jsonl`;
+ if(folder){try{await fWrite(await fDir('data',true),nm,new Blob([txt]))}catch{}}
+ if(bk){try{await fWrite(bk,nm,new Blob([txt]))}catch{}}}
+async function logLoad(){try{const srcs=[];if(folder){try{srcs.push(await fDir('data'))}catch{}}if(bk)srcs.push(bk);
+ for(const d of srcs){try{for await(const [n,h] of d.entries()){if(h.kind=='file'&&/^log-.*\.jsonl$/.test(n)){const t=await(await h.getFile()).text();for(const ln of t.split('\n')){if(!ln.trim())continue;try{const e=JSON.parse(ln);if(e&&e.id&&!LOGM.has(e.id))LOGM.set(e.id,e)}catch{}}}}}catch{}}}catch{}}
+function cfgLogDiff(){const cur=cfgCore();for(const k of Object.keys(cur)){if(JSON.stringify(cur[k])!==JSON.stringify(CFGP[k])){
+  if(!OPN&&!askedOp){askedOp=true;const v=prompt(lang=='en'?'Operator name for the activity log (asked once):':'Nama operator untuk log aktivitas (ditanya sekali):','');if(v&&v.trim()){OPN=v.trim();store('vt_op',OPN)}}
+  logAdd(UNDOREF?'undo':'config',k,LBL(k),CFGP[k],cur[k],UNDOREF?UNDOREF.note:'',UNDOREF?UNDOREF.id:'')}}
+ CFGP=JSON.parse(JSON.stringify(cur))}
+async function logUndo(id){const e=LOGM.get(id);if(!e||!e.key)return;const en=lang=='en',cur=cfgCore()[e.key];
+ if(JSON.stringify(cur)!==JSON.stringify(e.nw)&&!confirm((en?'The current value differs from the one logged ('+fmtV(e.key,cur)+'). Restore anyway?':'Nilai sekarang berbeda dari yang tercatat ('+fmtV(e.key,cur)+'). Tetap dikembalikan?')))return;
+ if(!confirm((en?'Undo: ':'Undo: ')+LBL(e.key)+' → '+fmtV(e.key,e.old)+'\n'+(en?'On the shared configuration this affects all PCs.':'Pada konfigurasi bersama ini berlaku untuk semua PC.')))return;
+ cfgAssign(Object.assign(cfgCore(),{[e.key]:e.old}));UNDOREF={id:e.id,note:'Undo '+LBL(e.key)};busy(en?'Recalculating…':'Menghitung ulang…');await tick();classify();options();await cfgSave();UNDOREF=null;busy();render()}
+async function logRollback(id){const e0=LOGM.get(id);if(!e0)return;const en=lang=='en';
+ const list=[...LOGM.values()].filter(e=>e.key&&(e.act=='config'||e.act=='undo')&&e.t>=e0.t).sort((a,b)=>a.t-b.t),tgt={};for(const e of list)if(!(e.key in tgt))tgt[e.key]=e.old;
+ const now=cfgCore(),ks=Object.keys(tgt).filter(k=>JSON.stringify(tgt[k])!==JSON.stringify(now[k]));
+ if(!ks.length){alert(en?'Nothing to restore; the configuration already matches that point.':'Tidak ada yang perlu dikembalikan; konfigurasi sudah sama dengan titik itu.');return}
+ if(!confirm((en?'Restore the configuration to just before ':'Kembalikan konfigurasi ke kondisi sebelum ')+new Date(e0.t).toLocaleString()+':\n'+ks.map(k=>'• '+LBL(k)+' → '+fmtV(k,tgt[k])).join('\n')+'\n\n'+(en?'On the shared configuration this affects all PCs.':'Pada konfigurasi bersama ini berlaku untuk semua PC.')))return;
+ const sub={};ks.forEach(k=>sub[k]=tgt[k]);cfgAssign(Object.assign(cfgCore(),sub));UNDOREF={id:e0.id,note:(en?'Restore to before ':'Kembali ke sebelum ')+new Date(e0.t).toLocaleString()};busy(en?'Recalculating…':'Menghitung ulang…');await tick();classify();options();await cfgSave();UNDOREF=null;busy();render()}
+const ACTL={config:['Ubah pengaturan','Setting changed'],undo:['Undo','Undo'],import:['Import','Import'],backup:['Backup','Backup'],hapus:['Hapus data','Data deleted'],folder:['Folder','Folder'],terapkan:['Terapkan konfigurasi','Applied config']};
+function logRows(){const q=logF.q.toLowerCase(),en=lang=='en';
+ return [...LOGM.values()].sort((a,b)=>b.t-a.t).filter(e=>(logF.k=='all'||(logF.k=='cfg'?['config','undo','terapkan'].includes(e.act):['import','backup','hapus','folder'].includes(e.act)))&&(!q||[e.pc,e.op,(ACTL[e.act]||[e.act])[0],e.note,e.key?LBL(e.key):'',e.key?fmtV(e.key,e.old):'',e.key?fmtV(e.key,e.nw):''].join(' ').toLowerCase().includes(q)))}
+const logDetail=e=>(e.key?`<b>${esc(LBL(e.key))}</b>: ${esc(fmtV(e.key,e.old))} → <b>${esc(fmtV(e.key,e.nw))}</b>`:'')+(e.note?(e.key?'<br>':'')+`<span class="muted">${esc(e.note)}</span>`:'');
+function logView(){const en=lang=='en',L=logRows(),undone=new Set([...LOGM.values()].filter(e=>e.act=='undo'&&e.ref).map(e=>e.ref+'|'+e.key));
+ return `<div class="card"><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end"><label>${en?'Operator name':'Nama operator'}<input id="lgOp" value="${esc(OPN)}" placeholder="${en?'your name':'nama Anda'}"></label><label>${en?'PC name':'Nama PC'}<input id="lgPc" value="${esc(PCN)}"></label>
+  <label>${en?'Show':'Tampilkan'}<select id="lgK"><option value="all" ${logF.k=='all'?'selected':''}>${en?'All':'Semua'}</option><option value="cfg" ${logF.k=='cfg'?'selected':''}>${en?'Settings only':'Pengaturan saja'}</option><option value="data" ${logF.k=='data'?'selected':''}>${en?'Data / backup / folder':'Data / backup / folder'}</option></select></label>
+  <label>${en?'Search':'Cari'}<input id="lgQ" value="${esc(logF.q)}"></label><button id="lgReload" type="button">${en?'Reload log':'Muat ulang log'}</button><button id="lgExp" type="button">${en?'Export CSV':'Ekspor CSV'}</button></div>
+  <div class="muted" style="margin-top:6px">${en?'Saved in the shared folder (data\\log-*.jsonl, one file per PC) and the local backup folder. Undo applies to settings only; every undo is logged too. Delete Data makes a JSON backup first.':'Tersimpan di folder bersama (data\\log-*.jsonl, satu file per PC) dan folder cadangan lokal. Undo hanya untuk pengaturan; setiap undo juga tercatat. Hapus Data membuat backup JSON dulu.'}${OPN?'':' <b style="color:#c0392b">'+(en?'Fill in the operator name so entries show who changed them.':'Isi nama operator agar log menunjukkan siapa yang mengubah.')+'</b>'}</div></div>
+  <div class="card"><div class="muted">${num(L.length)} ${en?'entries':'catatan'}${L.length>500?' ('+(en?'showing first 500':'menampilkan 500 terbaru')+')':''}</div><div class="scroll"><table class="lgt"><tr>${['Waktu','PC','Operator','Aksi','Detail',''].map((x,i)=>`<th class="l">${en?['Time','PC','Operator','Action','Detail',''][i]:x}</th>`).join('')}</tr>`+
+  L.slice(0,500).map(e=>{const cf=e.key&&(e.act=='config'||e.act=='undo');return `<tr><td class="l mn">${esc(new Date(e.t).toLocaleString())}</td><td class="l">${esc(e.pc||'')}</td><td class="l">${esc(e.op||'-')}</td><td class="l">${esc((ACTL[e.act]||[e.act,e.act])[en?1:0])}</td><td class="l">${logDetail(e)}</td><td class="l mn">${cf?`<button class="lgb" data-lg-undo="${e.id}" ${undone.has(e.id+'|'+e.key)?'disabled':''}>↶ Undo</button> <button class="lgb" data-lg-rb="${e.id}" title="${en?'Restore settings to just before this entry':'Kembalikan pengaturan ke sebelum catatan ini'}">⏮ ${en?'To here':'Titik ini'}</button>`:''}</td></tr>`}).join('')+`</table></div></div>`}
+function logCsv(){const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"',L=[...LOGM.values()].sort((a,b)=>a.t-b.t);
+ save(`log_aktivitas_${stamp()}.csv`,new Blob(['\ufeffwaktu,pc,operator,aksi,pengaturan,nilai_lama,nilai_baru,catatan\r\n'+L.map(e=>[new Date(e.t).toISOString(),e.pc,e.op,(ACTL[e.act]||[e.act])[0],e.key?LBL(e.key):'',e.key?fmtV(e.key,e.old):'',e.key?fmtV(e.key,e.nw):'',e.note].map(q).join(',')).join('\r\n')],{type:'text/csv'}))}
+async function impWatch(){if(!folder)return;const b=$('impBan'),l=await impLockGet(),t=b.querySelector('span'),btn=$('impBanBtn');
+ if(l){impSeen=l;b.hidden=false;btn.hidden=true;t.textContent=(lang=='en'?'⏳ Import in progress on ':'⏳ Sedang import oleh ')+l.pc+(l.op?' ('+l.op+')':'')+(lang=='en'?' since ':' sejak ')+new Date(l.at).toLocaleTimeString()+(l.info?' · '+l.info:'')+(lang=='en'?' — avoid importing at the same time.':' — hindari import bersamaan.')}
+ else if(impSeen){b.hidden=false;btn.hidden=false;t.textContent=(lang=='en'?'✔ Import by ':'✔ Import oleh ')+impSeen.pc+(lang=='en'?' finished — press Refresh to load the new data.':' selesai — tekan Refresh untuk memuat data baru.')}else b.hidden=true}
+/* ===== Penyimpanan data: folder utama + cache IndexedDB + meter ruang + pengingat backup ===== */
+let stT=0,stFirst=true;
+async function stRefresh(){const en=lang=='en',e=$('stInfo');if(!e)return;let est=null,per=null;try{est=await navigator.storage.estimate();per=await navigator.storage.persisted()}catch{}
+ const used=est?est.usage:0,q=est?est.quota:0,pct=q?used/q*100:0,f=$('stFill');f.style.width=Math.min(100,pct)+'%';f.style.background=pct>=80?'#d9534f':pct>=60?'#e8a33a':'#2e8b57';
+ const days=[...fdays.keys()].sort(),lastBk=+localStorage.getItem('vt_lastbk')||0,keep=cacheRows().length,mb=v=>(v/1048576).toFixed(v<1048576*10?1:0)+' MB';
+ e.innerHTML=(est?`${en?'Browser storage':'Penyimpanan browser'}: <b>${mb(used)}</b> / ${mb(q)} (${pct.toFixed(1)}%)${pct>=80?' <b style="color:#c0392b">⚠ '+(en?'almost full — keep data in the folder':'hampir penuh — simpan data di folder')+'</b>':''} · `:'')+
+  `${en?'Permanent storage':'Penyimpanan permanen'}: <b>${per?(en?'yes':'ya'):(en?'not granted':'belum diberikan')}</b><br>`+
+  `${en?'Main folder':'Folder utama'}: <b>${folder?esc(folder.name):(en?'not set':'belum dipilih')}</b>${fpend?' ('+(en?'reconnect needed':'perlu disambungkan ulang')+')':''}${days.length?` · ${days.length} ${en?'days':'hari'} (${days[0]} – ${days.at(-1)})`:''}${STO.note?` · <span class="muted">${esc(STO.note)}</span>`:''}<br>`+
+  `${en?'Browser cache holds':'Cache browser menyimpan'}: <b>${num(keep)}</b> ${en?'of':'dari'} ${num(rows.length)} ${en?'rows in memory':'baris di memori'}${STO.mode=='folder'&&folder?'':' ('+(en?'all — browser-only mode or no folder':'semua — mode browser atau folder belum ada')+')'} · ${en?'Last JSON backup':'Backup JSON terakhir'}: <b>${lastBk?new Date(lastBk).toLocaleString():(en?'never':'belum pernah')}</b>`;
+ const b=$('bkBan'),snooze=+localStorage.getItem('vt_bksnooze')||0,due=rows.length&&STO.bkDays>0&&(STO.mode=='browser'||!folder)&&Date.now()-lastBk>STO.bkDays*864e5&&Date.now()>snooze;
+ b.hidden=!due;if(due)b.querySelector('span').textContent=(lastBk?(en?'💾 No JSON backup for '+Math.floor((Date.now()-lastBk)/864e5)+' days':'💾 Belum ada backup JSON selama '+Math.floor((Date.now()-lastBk)/864e5)+' hari'):(en?'💾 No JSON backup yet':'💾 Belum pernah backup JSON'))+(en?' — data lives only in this browser.':' — data hanya ada di browser ini.')}
+function stRender(){const en=lang=='en';$('stMode').value=STO.mode;$('stDays').value=STO.cacheDays;$('stBk').value=STO.bkDays;if(document.activeElement!==$('stNote'))$('stNote').value=STO.note||'';
+ if(Date.now()-stT>4000){stT=Date.now();stRefresh()}
+ if(stFirst){stFirst=false;try{navigator.storage.persist&&navigator.storage.persist().then(()=>stRefresh())}catch{}}}
+$('stMode').onchange=e=>{STO.mode=e.target.value;stoSave();stT=0;stRender();if(folder&&STO.mode=='folder')persist().then(stRefresh)};
+$('stDays').onchange=e=>{STO.cacheDays=Math.max(0,Math.min(3650,Math.round(+e.target.value||0)));stoSave();stT=0;stRender()};
+$('stBk').onchange=e=>{STO.bkDays=Math.max(0,Math.min(365,Math.round(+e.target.value||0)));stoSave();stT=0;stRender()};
+$('stNote').onchange=e=>{STO.note=e.target.value.trim();stoSave();stT=0;stRender()};
+$('stPickMain').onclick=()=>$('bFolder').click();$('stPickBk').onclick=()=>$('bBk').click();
+$('stPersist').onclick=async()=>{try{const ok=await navigator.storage.persist();alert(ok?(lang=='en'?'Permanent storage granted.':'Penyimpanan permanen diberikan.'):(lang=='en'?'The browser did not grant it (it decides by usage/bookmark). Keep data in the main folder.':'Browser tidak memberikannya (ditentukan browser dari pemakaian/bookmark). Simpan data di folder utama.'))}catch(e){alert(e.message)}stT=0;stRender()};
+$('stTrim').onclick=async()=>{if(!(STO.mode=='folder'&&folder)){alert(lang=='en'?'Choose the main folder and folder mode first.':'Pilih folder utama dan mode folder dulu.');return}busy(lang=='en'?'Saving…':'Menyimpan…');await tick();await fSaveDays();await persist();busy();stT=0;stRender()};
+$('bkNow').onclick=async()=>{await backupJSON();stT=0;stRender()};
+$('bkLater').onclick=()=>{try{localStorage.setItem('vt_bksnooze',String(Date.now()+864e5))}catch{}$('bkBan').hidden=true};
+$('impBanBtn').onclick=()=>{impSeen=null;$('impBan').hidden=true;$('bFSync').click()};
+setInterval(impWatch,15000);window.addEventListener('focus',impWatch);
+async function cfgWatch(){if(!folder||document.hidden)return;try{const d=await fDir('data',true),sh=await fReadJson(d,'_config.json'),b=$('cfgBan');
+ if(sh&&(sh.updatedAt||0)>cfgAt){b.hidden=false;b.querySelector('span').textContent=(lang=='en'?'Configuration changed on ':'Konfigurasi diubah di ')+((sh.by&&sh.by.pc)||(lang=='en'?'another PC':'PC lain'))+((sh.by&&sh.by.op)?' ('+sh.by.op+')':'')+' · '+new Date(sh.updatedAt).toLocaleString();b.dataset.by=JSON.stringify(sh.by||{})}else b.hidden=true}catch{}}
+setInterval(cfgWatch,30000);window.addEventListener('focus',cfgWatch);
 const fKeep=async h=>{try{const d=await db();await req(d.transaction('s','readwrite').objectStore('s').put(h,'folderHandle'))}catch{}};
 async function fRestore0(){try{const d=await db(),h=await req(d.transaction('s').objectStore('s').get('folderHandle'));if(!h)return;
   if(await h.queryPermission({mode:'readwrite'})=='granted'){folder=h;await fSync()}else{fpend=h;$('bFolder').textContent='🔓 Sambungkan ulang: '+h.name}}catch{}}
@@ -353,7 +455,8 @@ function scope(){const m=$('mode').value,k=VER+'|'+FKEY();if(SC&&SC.k==k)return 
  if(m=='range'&&(($('from').value&&r.day<$('from').value)||($('to').value&&r.day>$('to').value)))return false;
  return ['cm','firm','pa','prod','con'].every(k=>!$('f_'+k).value||r[k]==$('f_'+k).value)});SC={k,v};CT=null;return v}
 const counted=()=>{const sc=scope(),k=[...off].sort().join()+'|'+lockDate;if(CT&&CT.sc===sc&&CT.k==k)return CT.v;const v=sc.filter(isIn);CT={sc,k,v};return v};
-const periodText=()=>{const m=$('mode').value;return m=='year'?T('Tahun')+' '+$('year').value:m=='month'?T('Bulan')+' '+$('month').value:m=='range'?`${$('from').value} - ${$('to').value}`:T('Semua data')};
+const periodText=()=>{const m=$('mode').value;return m=='year'?T('Tahun')+' '+$('year').value:m=='month'?T('Bulan')+' '+$('month').value:m=='range'?`${$('from').value} - ${$('to').value}`:T('Semua data')+allRange()};
+const allRange=()=>{let a='',z='';const f=d=>{if(!a||d<a)a=d;if(!z||d>z)z=d};for(const d of fdays.keys())f(d);if(!a)for(const r of rows)f(r.day);return a?` (${a} - ${z})`:''};
 const filterText=()=>['cm','firm','pa','prod','con'].filter(k=>$('f_'+k).value).map(k=>`${T(DIM[k])}: ${$('f_'+k).value}`).join(', ')||T('Tanpa filter tambahan');
 const statusText=()=>STATUS.filter(s=>!off.has(s)).map(T).join(', ')||'-';
 
@@ -393,7 +496,7 @@ const unit=f=>f=='amt'?'USD':f=='idr'?'IDR':T('Lot');
 const cmp=v=>{const a=Math.abs(v),e=lang=='en';return a>=1e12?(v/1e12).toFixed(2)+(e?' T':' T'):a>=1e9?(v/1e9).toFixed(2)+(e?' B':' M'):a>=1e6?(v/1e6).toFixed(2)+(e?' M':' Jt'):num(v)};
 const ax=(v,f)=>f=='idr'?cmp(v):num(v);
 let nunit='idr';try{nunit=localStorage.getItem('vt_nunit')||'idr'}catch{}
-const label=(k,v)=>k=='status'?T(v):v;
+const label=(k,v)=>k=='status'?T(v):v=='(Kosong)'?(k=='firm'?(lang=='en'?'No Firm ID':'Tanpa Firm ID'):k=='pa'?(lang=='en'?'No PA':'Tanpa PA'):v):v;
 function bars(title,data,k,f='qty'){data=mk(data,[k]);const g=[...group(data,k,f)].sort((a,b)=>b[1]-a[1]),max=g[0]?.[1]||1,tot=g.reduce((s,x)=>s+x[1],0)||1;
  return `<div class="card"><h3>${title}${g.length>12?` (${T('12 teratas')})`:''}</h3>${g.slice(0,12).map(([n,v])=>`<div class="bar" data-k="${k}" data-v="${esc(n)}" data-tip="${esc(label(k,n))}\n${num(v)} ${unit(f)} (${(v/tot*100).toFixed(1)}%)"><span>${esc(label(k,n))}</span><div><i style="width:${v/max*100}%"></i></div><em>${num(v)}</em></div>`).join('')||`<div class="muted">${T('Tidak ada data')}</div>`}</div>`}
 function columns(data,f='qty'){const k=new Set(data.map(r=>r.mon)).size>2?'mon':'day';data=M(data);const g=[...group(data,k,f)].sort(),max=Math.max(1,...g.map(x=>x[1])),W=1000,w=(W-90)/Math.max(g.length,1),step=Math.ceil(g.length/12)||1;
@@ -443,12 +546,13 @@ function render(){const m=$('mode').value;document.querySelectorAll('[data-m]').
   $('xcNote').textContent=en?'CrossTrade reads the Sub Account column; CrossTradeID reads Operator ID. A CM outside a list is not identified by that rule. Default: all CMs.':'CrossTrade membaca kolom Sub Account; CrossTradeID membaca Operator ID. CM di luar daftar tidak diidentifikasi oleh aturan itu. Bawaan: semua CM.';
   $('lkT').textContent=en?'Lock Date — Cross Trade / CrossTradeID not counted in volume from:':'Lock Date — Cross Trade / CrossTradeID tidak dihitung dalam volume mulai tanggal:';$('lockDt').value=lockDate;$('lkClr').textContent=en?'No lock':'Tanpa lock';
   const lk=lockDate?M(all).filter(lockHit):[];$('lkNote').textContent=lockDate?(en?`Trades dated ${lockDate} and later are excluded: ${num(cnt(lk))} trades / ${num(sum(lk))} lots (still listed under "Excluded"). Earlier dates are unchanged.`:`Transaksi tanggal ${lockDate} dan sesudahnya dikecualikan: ${num(cnt(lk))} transaksi / ${num(sum(lk))} lot (tetap tampil di "Tidak dihitung"). Sebelum tanggal itu tidak berubah.`):(en?'Empty = no lock.':'Kosong = tanpa lock.');
+  {const miss=lockDate?rows.filter(r=>r.day>=lockDate&&(r.status=='Normal'||r.status=='NLT')&&(!r.xid||!r.trd||r.trd=='(Kosong)')).length:0;$('lkWarn').textContent=miss?(en?`⚠ ${num(miss)} trades since the Lock Date have no Operator ID / Exchange Transaction ID — CrossTradeID cannot be detected; upload the original Trade Listing.`:`⚠ ${num(miss)} transaksi sejak Lock Date belum punya Operator ID / Exchange Transaction ID — CrossTradeID tidak bisa dideteksi; unggah Trade Listing aslinya.`):''}
   $('bBk').textContent=bkPend?(en?'🔓 Reconnect local backup folder: ':'🔓 Sambungkan ulang folder cadangan lokal: ')+bkPend.name:bk?(en?'Local config backup folder: ':'Folder cadangan konfigurasi: ')+bk.name:(en?'Choose local config backup folder':'Pilih folder cadangan konfigurasi (lokal)');
-  if(!$('cfgStat').textContent)cfgStatus(null,null)}
+  if(!$('cfgStat').textContent)cfgStatus(null,null);stRender()}
  {const cms=[...new Set(all.map(r=>r.cm))].sort();if(algoCm&&!cms.includes(algoCm))algoCm='';$('algoCmT').textContent='CM:';$('algoCm').innerHTML=`<option value="">${T('Semua CM')}</option>`+cms.map(c=>`<option ${c==algoCm?'selected':''}>${c}</option>`).join('');$('algoCmNote').textContent=algoCm?T('Angka tabel ini = volume milik CM (Lot Buy+Sell); hanya tabel Algo yang disaring.'):'';}
  $('nltCm').value=nltCm;$('nltText').textContent=lang=='en'?'NLT Transfer = NLT without Firm ID for these CMs (comma separated):':'NLT Transfer = NLT tanpa Firm ID milik CM (pisahkan dengan koma):';
  const main=(d,l)=>{const dd=mk(data,[d]),x=best(dd,d);return card(d,T(l),num(group(dd,d).length),x?`${T('Terbesar')}: ${esc(x[0])} (${num(x[1])})`:'-')};
- $('kpis').innerHTML=main('cm','CM / Member')+main('firm','Firm ID')+main('prod','Produk')+main('con','Kontrak')+main('pa','PA / Client')+card('nlt',lang=='en'?'NLT Volume (lots)':'Volume NLT (lot)',num(sum(M(all).filter(r=>r.status=='NLT'))),off.has('NLT')?(lang=='en'?'not counted in total':'tidak masuk total'):(lang=='en'?'counted in total':'masuk total'))+card('notional','Notional Value (USD)',num(sumN(M(data))),'USD')+idrCard(M(data))+(Object.keys(OI).length?(()=>{const dd=Object.keys(OI).sort().at(-1);return card('oi','Open Interest (lot)',num(OI[dd].reduce((s,a)=>s+a[4],0)),dd)})():'');
+ $('kpis').innerHTML=card('total',T(one?'Market Volume':'Total volume dihitung (lot)'),num(sum(M(data))),'lot'+fsub())+main('cm','CM / Member')+main('firm','Firm ID')+main('prod','Produk')+main('con','Kontrak')+main('pa','PA / Client')+card('nlt',lang=='en'?'NLT Volume (lots)':'Volume NLT (lot)',num(sum(M(all).filter(r=>r.status=='NLT'))),off.has('NLT')?(lang=='en'?'not counted in total':'tidak masuk total'):(lang=='en'?'counted in total':'masuk total'))+card('notional','Notional Value (USD)',num(sumN(M(data))),'USD')+idrCard(M(data))+(Object.keys(OI).length?(()=>{const dd=Object.keys(OI).sort().at(-1);return card('oi','Open Interest (lot)',num(OI[dd].reduce((s,a)=>s+a[4],0)),dd)})():'');
  $('kpis2').innerHTML=card('total',T(one?'Market Volume':'Total volume dihitung (lot)'),num(sum(M(data))),'lot'+fsub())+card('skip',T('Excluded (Algo off)'),num(sum(M(all))-sum(M(data))))+card('trades',T(one?'Freq':'Transaksi dihitung'),num(cnt(M(data))),one?'frequency (trades)'+fsub():'')+adv(data);
  let d='';
  if(pick){let body='';
@@ -466,6 +570,7 @@ function render(){const m=$('mode').value;document.querySelectorAll('[data-m]').
  else if(tab=='Notional Value'){const MD=M(data),v=sumN(MD),hi=hasIdr(MD),nf=nunit=='idr'&&hi?'idr':'amt',vi=hi?sumIdr(MD):0,x=best(MD,'prod',nf),y=best(data,'cm',nf),dual=(rs,k)=>rs?`USD ${num(sumN(MD.filter(r=>r[k]==rs[0])))}`+(hi?` · IDR ${num(sumIdr(MD.filter(r=>r[k]==rs[0])))}`:''):'',n=cnt(MD);
   const tg=`<div class="card" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${T('Satuan notional')}:</b><button data-nunit="amt" class="${nf=='amt'?'on':''}">USD</button><button data-nunit="idr" class="${nf=='idr'?'on':''}" ${hi?'':'disabled'}>IDR</button><span class="muted">${hi?'':T('isi kurs manual / import kurs')}</span></div>`;
   h=`<div class="kpis">${card('notional','Total Notional USD',num(v),'USD')}${idrCard(MD).replace('Notional Value (IDR)',T('Total Notional IDR'))}${card('rate',T('Rata-rata kurs tertimbang'),hi&&v?num(Math.round(vi/v)):'-','IDR / USD')}${card('prod',T('Produk')+' - '+T('Terbesar'),x?esc(x[0]):'-',dual(x,'prod'))}${card('cm','Member - '+T('Terbesar'),y?esc(y[0]):'-',dual(y,'cm'))}${card('trades',T('Rata-rata per transaksi'),num(data.length&&n?v/n:0),'USD'+(hi&&n?' · IDR '+num(Math.round(vi/n)):''))}</div>`+tg+columns(data,nf)+`<div class="grid">${[['Notional per produk','prod'],['Notional per member (CM)','cm'],['Notional per Firm ID','firm'],['Notional per kontrak','con']].map(([l,k])=>bars(nf=='idr'?T(l.replace('Notional','Notional IDR')):T(l),data,k,nf)).join('')}</div>`+NOTIONAL.map(r=>panel(T(r[0]),notional(data,r[1]))).join('')+panel('Kurs USD/IDR',rateTable(data))}
+ else if(tab=='Log & Undo')h=logView();
  else if(tab=='Open Interest')h=oiView();
  else if(tab=='Kontrak x CM')h=kcmView();
  else if(tab=='Data Transaksi')h=`<div class="card"><div class="muted">${T('Menampilkan 500 pertama dari')} ${num(all.length)}</div><div class="scroll"><table><tr>${['Trade ID','Tanggal','Jam','CM','PA','Firm ID','Kontrak','B/S','Lot','Harga','Notional USD','Kurs','Notional IDR','Status','Dihitung'].map(x=>`<th class="l">${T(x)}</th>`).join('')}</tr>${all.slice(0,500).map(r=>`<tr>${[r.id,r.day,r.time,r.cm,r.pa,r.firm,r.con,r.bs,r.qty,r.price,r.amt==null?'-':num(r.amt),rateOf(r)?num(rateOf(r)):'-',r.amt==null||!rateOf(r)?'-':num(Math.round(r.amt*rateOf(r))),T(r.status),T(isIn(r)?'Ya':'Tidak')].map(v=>`<td class="l">${esc(v)}</td>`).join('')}</tr>`).join('')}</table></div></div>`;
@@ -522,10 +627,11 @@ async function save(name,blob){if(folder){try{const w=await(await folder.getFile
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 const RAW=[['Trade ID','id'],['Trading Date','day'],['Trading Account Number','cm'],['Sub Account','pa'],['User Define 1','firm0'],['Contract Ticker','con'],['Parent Product','prod'],['B/S','bs'],['Quantity','qty'],['Trade Price','price'],['Execution Time','time'],['Contract/Premium Amount','amt'],['Traded Currency','ccy'],['Status','status']];
 const raw=l=>l.map(r=>Object.fromEntries(RAW.map(([h,k])=>[h,r[k]??''])));
-async function backupJSON(){try{const parts=[JSON.stringify({off:[...off],nltCm,rates,oi:OI,data:[]}).slice(0,-2)+'\n'];
+async function fLoadAll(){if(!folder)return;const need=[...fdays.keys()].filter(d=>!fload.has(d));if(!need.length)return;const x=adder();let i=0;for(const d of need){try{await working('Membaca folder ','Reading folder ',`${++i}/${need.length}: ${d}`);await fReadDay(d,x)}catch{}}await working('Menghitung…','Calculating…');classify()}
+async function backupJSON(){try{if(folder&&STO.mode=='folder'&&!BKAUTO)await fLoadAll();const parts=[JSON.stringify({off:[...off],nltCm,rates,oi:OI,data:[]}).slice(0,-2)+'\n'];
   for(let i=0;i<rows.length;i+=CHUNK){parts.push(new Blob([(i?',\n':'')+raw(rows.slice(i,i+CHUNK)).map(o=>JSON.stringify(o)).join(',\n')]));await working('Membuat backup JSON ','Building JSON backup ',`${num(Math.min(i+CHUNK,rows.length))} / ${num(rows.length)}`)}
-  parts.push('\n]}');busy();await save(`backup_volume_${stamp()}.json`,new Blob(parts,{type:'application/json'}))}
- catch(e){alert('Backup JSON: '+e.message)}finally{busy()}}
+  parts.push('\n]}');busy();await save(`backup_volume_${stamp()}.json`,new Blob(parts,{type:'application/json'}));try{localStorage.setItem('vt_lastbk',String(Date.now()))}catch{}if(!BKAUTO)logAdd('backup','','Backup JSON','','',`${num(rows.length)} ${lang=='en'?'rows':'baris'}`);return true}
+ catch(e){alert('Backup JSON: '+e.message);return false}finally{busy()}}
 const xlsxBlob=wb=>new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})]);
 const sheet=(wb,name,aoa)=>{const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=Array(14).fill({wch:18});XLSX.utils.book_append_sheet(wb,ws,name)};
 const needLib=ok=>{if(!ok)alert((lang=='en'?'Export library not loaded. Check the internet connection, then reload the page.':'Library export belum termuat. Pastikan komputer terhubung internet, lalu muat ulang halaman.'));return ok};
@@ -550,12 +656,24 @@ async function backupXls(){let w;const fail=m=>alert((lang=='en'?'Excel backup f
   await working('Menulis file Excel, bisa beberapa menit…','Writing the Excel file, this can take minutes…');
   const file=await done;busy();await save(`backup_volume_${stamp()}.xlsx`,new Blob([file]))}
  catch(e){busy();fail(e.message)}finally{w?.terminate();busy()}}
+function pdfCharts(doc,data){const L=14,R=283,pal=[20,69,34],txt=(s,x,y)=>doc.text(String(s),x,y),fillG=()=>{doc.setFillColor(0,0,1);doc.setFillColor(...pal)};
+ {const k=new Set(data.map(r=>r.mon)).size>2?'mon':'day',g=[...group(M(data),k,'qty')].sort(),max=Math.max(1,...g.map(x=>x[1])),x0=L+14,w=R-x0,y0=26,h=40,bw=w/Math.max(g.length,1),step=Math.ceil(g.length/14)||1;
+  doc.setFontSize(9);doc.setTextColor(0);txt(T(`Tren volume ${k=='mon'?'bulanan':'harian'}`),L,y0);
+  doc.setDrawColor(200);doc.line(x0,y0+4+h,R,y0+4+h);doc.setFontSize(6);txt(num(max),L,y0+7);txt('0',L,y0+4+h);
+  g.forEach(([n,v],i)=>{const bh=v/max*h,bwi=Math.min(bw*.7,9),cx=x0+i*bw+bw/2;if(bh>0){fillG();doc.rect(cx-bwi/2,y0+4+h-bh,bwi,bh,'F')}doc.setFontSize(6);doc.setTextColor(0);if(g.length<=16||i%step==0){doc.text(String(num(v)),cx,y0+4+h-bh-1,{align:'center'});doc.text(String(n),cx,y0+4+h+4,{align:'center'})}})}
+ const defs=[['Volume per produk','prod'],['Volume per member (CM)','cm'],['Volume per Firm ID','firm'],['Volume per kontrak','con'],['Volume per status','status'],['Volume per PA','pa']],cw=(R-L-12)/3,ch=56,top=26+4+40+12;
+ defs.forEach(([l,k],i)=>{const cx=L+(i%3)*(cw+6),cy=top+Math.floor(i/3)*(ch+4),g=[...group(mk(data,[k]),k,'qty')].sort((a,b)=>b[1]-a[1]),max=g[0]?.[1]||1;
+  doc.setFontSize(8);doc.setTextColor(0);txt(T(l)+(g.length>12?' ('+T('12 teratas')+')':''),cx,cy);doc.setFontSize(6);
+  g.slice(0,12).forEach(([n,v],j)=>{const yy=cy+5+j*3.9,lab=String(label(k,n)),bx=cx+33,bw2=(cw-33-14)*v/max;txt(lab.length>27?lab.slice(0,26)+'.':lab,cx,yy);fillG();doc.rect(bx,yy-2.4,Math.max(bw2,.3),2.8,'F');txt(num(v),bx+bw2+1,yy)});
+  if(!g.length)txt(T('Tidak ada data'),cx,cy+6)})}
 function exportPdf(){if(!needLib(window.jspdf))return;const doc=new window.jspdf.jsPDF({orientation:'landscape'}),data=counted();
- doc.setFontSize(14);doc.text(T('LAPORAN MARKET VOLUME'),14,14);doc.setFontSize(8);let y=20;meta().forEach(m=>{doc.text(`${m[0]}: ${m[1]}`,14,y);y+=4.5});{const dd=M(data);doc.text(`Notional USD: ${num(sumN(dd))}`+(hasIdr(dd)?`   |   Notional IDR: ${num(sumIdr(dd))}`:''),14,y);y+=4.5}
+ doc.setFontSize(14);doc.setTextColor(0);doc.text(T('LAPORAN MARKET VOLUME')+'  |  '+T('Periode')+': '+periodText(),14,14);
+ doc.setFontSize(8);{const ft=['cm','firm','pa','prod','con'].some(k=>$('f_'+k).value)?filterText():'';doc.text(`${T('Total volume dihitung (lot)')}: ${num(sum(M(data)))}`+(ft?`   |   ${T('Filter')}: ${ft}`:''),14,20)}
+ pdfCharts(doc,data);doc.addPage();let y=10;
  allReports(data).forEach(([name,t])=>{const f=v=>typeof v=='number'?num(v):v;
   let s=doc.lastAutoTable?doc.lastAutoTable.finalY+10:y+6;if(s>175){doc.addPage();s=16}
   doc.setFontSize(10);doc.text(name,14,s);
-  doc.autoTable({startY:s+3,head:[t.head],body:t.body.map(x=>x.map((v,i)=>i<t.n?v:num(v))),foot:[t.foot.map(f)],showFoot:'lastPage',styles:{fontSize:7},headStyles:{fillColor:[20,69,34]},footStyles:{fillColor:[233,242,236],textColor:20}})});
+  doc.autoTable({startY:s+3,head:[t.head],body:t.body.map(x=>x.map((v,i)=>i<t.n?(v=='(Kosong)'&&/firm/i.test(t.head[i]||'')?(lang=='en'?'No Firm ID':'Tanpa Firm ID'):v):num(v))),foot:[t.foot.map(f)],showFoot:'lastPage',styles:{fontSize:7},headStyles:{fillColor:[20,69,34]},footStyles:{fillColor:[233,242,236],textColor:20}})});
  save(`Laporan_Volume_${stamp()}.pdf`,doc.output('blob'))}
 
 $('bImport').onclick=()=>{$('file').value='';$('file').click()};
@@ -569,18 +687,21 @@ $('xtClr').onclick=()=>{xtFrom=xtTo='';store('vt_xtfrom','');store('vt_xtto','')
 const cmSet=(id,l)=>{if(id=='xcSub'){xtSub=l;store('vt_xtsub',JSON.stringify(l))}else{xtId=l;store('vt_xtid',JSON.stringify(l))}cfgSave();classify();options();render()};
 for(const id of ['xcSub','xcId']){$(id+'L').onclick=e=>{const q=e.target.dataset&&e.target.dataset.q;if(q){e.preventDefault();cmSet(id,q=='all'?[]:['-'])}};
  $(id+'L').onchange=e=>{if(!e.target.closest('[data-cm]'))return;const bx=[...$(id+'L').querySelectorAll('[data-cm]')],on=bx.filter(b=>b.checked).map(b=>b.dataset.cm.toUpperCase());cmSet(id,on.length==bx.length?[]:on.length?on:['-'])}}
+$('cfgBanBtn').onclick=async()=>{const b=$('cfgBan');let by={};try{by=JSON.parse(b.dataset.by||'{}')}catch{}busy(lang=='en'?'Applying…':'Menerapkan…');await tick();logAdd('terapkan','','Terapkan','','',(lang=='en'?'Applied configuration changed on ':'Menerapkan konfigurasi dari ')+(by.pc||'PC lain')+(by.op?' ('+by.op+')':''));await cfgLoad();b.hidden=true;busy();render()};
+$('view').addEventListener('click',e=>{const u=e.target.closest('[data-lg-undo]'),r=e.target.closest('[data-lg-rb]');if(u)logUndo(u.dataset.lgUndo);else if(r)logRollback(r.dataset.lgRb);else if(e.target.id=='lgExp')logCsv();else if(e.target.id=='lgReload')logLoad().then(render)});
+$('view').addEventListener('change',e=>{const t=e.target;if(t.id=='lgOp'){OPN=t.value.trim();store('vt_op',OPN)}else if(t.id=='lgPc'){PCN=t.value.trim()||PCN;store('vt_pcn',PCN)}else if(t.id=='lgQ'){logF.q=t.value;render()}else if(t.id=='lgK'){logF.k=t.value;render()}});
 $('lockDt').onchange=e=>{lockDate=e.target.value;store('vt_lock',lockDate);cfgSave();CT=null;render()};
 $('lkClr').onclick=()=>{lockDate='';store('vt_lock','');cfgSave();CT=null;render()};
 $('bBk').onclick=async()=>{if(!window.showDirectoryPicker){alert(lang=='en'?'This browser cannot choose a folder. Use Chrome/Edge.':'Browser ini tidak mendukung pilih folder. Pakai Chrome/Edge.');return}
  try{if(bkPend&&await bkPend.requestPermission({mode:'readwrite'})=='granted'){bk=bkPend;bkPend=null}
   else{bk=await showDirectoryPicker({mode:'readwrite'});bkPend=null;const d=await db();await req(d.transaction('s','readwrite').objectStore('s').put(bk,'bkHandle'))}
-  await cfgLoad();options();render()}catch(e){if(e&&e.name!='AbortError')alert('Folder: '+e.message)}};
+  await cfgLoad();logAdd('folder','','Folder cadangan','','',(lang=='en'?'Local backup folder set: ':'Folder cadangan lokal dipilih: ')+bk.name);options();render()}catch(e){if(e&&e.name!='AbortError')alert('Folder: '+e.message)}};
 $('nltCm').onchange=e=>{nltCm=e.target.value.trim();store('vt_nltcm',nltCm);cfgSave();classify();options();render()};
 $('bXls').onclick=exportXls;$('bPdf').onclick=exportPdf;$('bJson').onclick=backupJSON;$('bBackupX').onclick=backupXls;
 $('bFolder').onclick=async()=>{if(!window.showDirectoryPicker){alert((lang=='en'?'This browser cannot choose a folder. Use Chrome/Edge; otherwise files go to Downloads.':'Browser ini tidak mendukung pilih folder. Pakai Chrome/Edge; tanpa itu file masuk ke folder Download.'));return}
  try{if(fpend&&await fpend.requestPermission({mode:'readwrite'})=='granted'){folder=fpend;fpend=null}
   else{folder=await showDirectoryPicker({mode:'readwrite'});fpend=null;fload.clear();fcount.clear();await fKeep(folder)}
-  await fSync();
+  await fSync();logAdd('folder','','Folder bersama','','',(lang=='en'?'Shared folder set: ':'Folder bersama dipilih: ')+folder.name);
   /* folder baru berisi data lokal -> tulis ke folder agar bisa dipakai bersama */
   if(rows.length&&await fSaveDays())await fSaveKurs()}catch(e){if(e&&e.name!='AbortError')alert('Folder: '+e.message)}};
 
@@ -602,7 +723,7 @@ function fillOpen(){const en=lang=='en',all=[...new Set(scope().map(r=>r.day))].
 $('bFill').onclick=fillOpen;
 $('bFSync').onclick=()=>fSync();
 ['mode','year','month','from','to'].forEach(i=>$(i).addEventListener('change',()=>{if(folder)fEnsure()}));
-$('bClear').onclick=async()=>{if(confirm((lang=='en'?'Delete all data stored in the browser? Make sure you have a backup.':'Hapus semua data tersimpan di browser? Pastikan sudah backup.'))){rows=[];OI={};oiDate='';fload.clear();fcount.clear();classify();await persist();await oiSave();options();render();busy()}};
+$('bClear').onclick=async()=>{if(confirm((lang=='en'?'Delete all data stored in the browser? A JSON backup is made automatically first.':'Hapus semua data tersimpan di browser? Backup JSON dibuat otomatis dulu.'))){if(rows.length){const ok=await backupJSON();if(!ok&&!confirm(lang=='en'?'The automatic backup failed. Delete anyway?':'Backup otomatis gagal. Tetap hapus?'))return}logAdd('hapus','','Hapus Data','','',`${num(rows.length)} ${lang=='en'?'rows deleted (JSON backup made first)':'baris dihapus (backup JSON dibuat dulu)'}`);rows=[];OI={};oiDate='';fload.clear();fcount.clear();classify();await persist();await oiSave();options();render();busy()}};
 const reset=()=>{$('mode').value='all';['cm','firm','pa','prod','con'].forEach(k=>$('f_'+k).value='')};
 $('bReset').onclick=()=>{reset();render()};
 $('bRefresh').onclick=async()=>{if(folder){await fSync();pushNav();return}try{const d=await db(),m=await req(d.transaction('s').objectStore('s').get('meta'));if(m){await load();busy()}}catch{}options();render();pushNav()};
@@ -628,3 +749,4 @@ $('view').onclick=e=>{const nu=e.target.closest('[data-nunit]');if(nu&&!nu.disab
 document.onmousemove=e=>{const t=e.target.closest?.('[data-tip]'),p=$('tip');if(!t){p.style.display='none';return}p.textContent=t.dataset.tip;p.style.display='block';p.style.left=Math.min(e.clientX+12,innerWidth-p.offsetWidth-4)+'px';p.style.top=e.clientY+12+'px'};
 load().then(()=>{options();render();busy();fRestore();try{history.replaceState({vt:2},'');pushNav()}catch{}});
 </script></body></html>
+
